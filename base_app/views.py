@@ -1,5 +1,5 @@
 from django.shortcuts import render,redirect,get_object_or_404
-from .models import FileModel
+from .models import ActionResearchModel,LessonPlanModel
 from django.http import FileResponse
 import os
 import random
@@ -11,24 +11,51 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.core import serializers 
 
+def home(request):
+     return render(request, "index.html")
+        
+
+def upload_lesson_plan(request):
+    if request.method == 'POST':
+        lesson_plan = LessonPlan(
+            title=request.POST.get('title'),
+            subject=request.POST.get('subject'),
+            class_level=request.POST.get('class_level'),
+            term=request.POST.get('term'),
+            week=request.POST.get('week'),
+            strand=request.POST.get('strand'),
+            sub_strand=request.POST.get('sub_strand'),
+            topic=request.POST.get('topic'),
+            duration=request.POST.get('duration'),
+            lesson_plan_file=request.FILES.get('lesson_plan_file'),
+        )
+
+        lesson_plan.save()
+
+        return redirect('lesson_plan_list')
+
+    return render(
+        request,
+        'lesson_plans/upload_lesson_plan.html'
+    )
+ 
 def custom_404_view(request, exception=None):
     return render(request, '404.html', status=404)
 
 handler404 = custom_404_view
 
-
 def search_files(request, category=""):
     
     query = category or request.POST.get('q', '').strip()
     if query:
-        uploaded_files = FileModel.objects.filter(
+        uploaded_files = ActionResearchModel.objects.filter(
             Q(topic__icontains=query) |
             Q(researcher__icontains=query)|
-            Q(field__icontains=query)
+            Q(subject__icontains=query)
 
            
         )
-        return render(request, "index.html", {
+        return render(request, "action_research.html", {
         "uploaded_files": uploaded_files,}
         )
    
@@ -36,7 +63,7 @@ def search_files(request, category=""):
         return redirect('home')
 
 def field_topics(request,field):
-    all_topics = FileModel.objects.filter(
+    all_topics = ActionResearchModel.objects.filter(
         Q(field__icontains=field)
         ).order_by('-date_uploaded')
     
@@ -65,7 +92,6 @@ def under_development_view(request):
 def about_view(request):
     return render(request, "about.html")
 
-
 def donate_view(request):
     if request.method == "POST":
         amount = request.POST.get("amount")
@@ -92,8 +118,9 @@ def contact_view(request):
 
     return render(request, 'contact.html')
 
-def File_reader(request, pk):
-    file_instance = get_object_or_404(FileModel, id=pk)
+def view_or_download_any_file(request, pk,status):
+
+    file_instance = get_object_or_404(ActionResearchModel if status=="action_research" else LessonPlanModel, id=pk)
     if not file_instance.file:
         return redirect("under_development")
     file_path = file_instance.file.path
@@ -115,7 +142,7 @@ def Pricing(request):
     return render(request, "price.html")
 
 def File_detail(request, pk):
-    file_instance = get_object_or_404(FileModel, id=pk)
+    file_instance = get_object_or_404(ActionResearchModel, id=pk)
 
     context = {
         "file": file_instance,
@@ -126,43 +153,60 @@ def File_detail(request, pk):
 
     return render(request, "file_detail.html", context)
 
-def Home(request):
+def lesson_plan_detail(request, pk):
+    file_instance = get_object_or_404(LessonPlanModel, id=pk)
+
+    context = {
+        "file": file_instance,
+        "seo_title": f"{file_instance.indicator} | CollegeBox",
+        "seo_description": f"Action research on {file_instance.sub_strand} by {file_instance.uploaded_by or 'an aspiring teacher trainee'}.",
+        "seo_url": request.build_absolute_uri(),
+    }
+
+    return render(request, "file_detail.html", context)
+
+def all_action_research(request):
     # Fetch all files in random order
-    uploaded_files = list(FileModel.objects.all().order_by('?'))
+    uploaded_files = list(ActionResearchModel.objects.all().order_by('?'))
 
     # Randomly decide whether to show topics or projects
     choice = random.choice(["topics", "projects"])
 
     # Randomly pick trending topics if choice is topics
-    trending_topics = list(FileModel.objects.all().order_by('?'))[:2] if choice == "topics" else []
+    trending_topics = list(ActionResearchModel.objects.all().order_by('?'))[:2] if choice == "topics" else []
 
-    return render(request, "index.html", {
+    return render(request, "action_research.html", {
         "uploaded_files": uploaded_files,
         "show_topics": choice == "topics",
         "trending_topics": trending_topics
     })
 
+def all_lesson_plan(request):
+    lesson_plans = LessonPlanModel.objects.all().order_by('-created_at')
 
+    return render(
+        request,
+        'lesson_plans.html',
+        {'lesson_plans': lesson_plans}
+    )
 
 def load_more_files(request):
-    import random
-    from .models import FileModel
-
+    
     limit = int(request.GET.get('limit', 5))
     offset = int(request.GET.get('offset', 0))
 
     # Randomize results each time
-    files = list(FileModel.objects.all().order_by('?'))[:limit]
+    files = list(ActionResearchModel.objects.all().order_by('?'))[:limit]
 
     data = serializers.serialize('json', files)
     return JsonResponse({'files': data})
 
 def all_topics(request):
-    fields = ['Science', 'Technology', 'Mathematics', 'English', 'Languages', 'Social']
+    subjects = ['Science','Mathematics','Computing','Technical','Social','English','French','Dagaare','OWOP','Native']
     grouped_files = {}
 
-    for field in fields:
-        grouped_files[field] = FileModel.objects.filter(field=field).order_by('-date_uploaded')
+    for subject in subjects:
+        grouped_files[subject] = ActionResearchModel.objects.filter(subject=subject).order_by('-date_uploaded')
 
     return render(request, "all_topics.html", {
         "grouped_files": grouped_files

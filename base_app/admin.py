@@ -1,6 +1,7 @@
 from django.contrib import admin
-from .models import FileModel
+from .models import ActionResearchModel,LessonPlanModel
 
 # Register your models here.
 
-admin.site.register(FileModel)
+admin.site.register(ActionResearchModel)
+admin.site.register(LessonPlanModel)

@@ -12,8 +12,13 @@ sitemaps = {
 
 
 urlpatterns = [
-    path("", views.Home, name="home"),
-    path("read/<str:pk>", views.File_reader, name="read"),
+    path("",views.home, name="home"),
+
+    path("all_lesson_plan", views.all_lesson_plan, name="all_lesson_plan"),
+
+    path("all_action_research", views.all_action_research, name="all_action_research"),
+    path("view_or_download_any_file/<str:status>/<str:pk>", views.view_or_download_any_file, name="view_or_download_any_file"),
+    
     path("pricing", views.Pricing, name="pricing"),
     path('contact/', views.contact_view, name='contact'),
     path("donate/", views.donate_view, name="donate"),

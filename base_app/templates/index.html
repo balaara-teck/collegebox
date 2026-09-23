@@ -1,62 +1,832 @@
+
 {% extends "home.html" %}
 {% load static %}
 
-{% block title %}Home{% endblock %}
+{% block title %}CollegeBox | Educational Resources & Digital Services{% endblock %}
 
 {% block content %}
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" id="file-container">
-  {% if uploaded_files %}
-    {% for file in uploaded_files %}
-      {% if file.chapter != "Complete" and file.file %}
 
-      <!-- Research Card -->
-      <div class="research-card bg-gray-200 dark:bg-gray-20 rounded-xl overflow-hidden mb-1">
-        <div class="h-7 sm:h-11 md:h-15 bg-gradient-to-r from-gray-100 via-gray-500 to-gray-100 text-green-700 flex items-center justify-between px-3 rounded-lg shadow-sm">
-          <span>ID-{{ file.id }}</span>
-          <span>Chapter: {{ file.chapter }}</span>
+<!-- =========================================
+     HERO
+========================================= -->
+<section class="relative overflow-hidden">
+    <!-- Adjusted mobile padding: px-4 and py-10 -->
+    <div class="px-4 sm:px-10 lg:px-14 py-10 sm:py-20">
+        <div class="max-w-4xl mx-auto text-center">
+
+            <!-- Small heading -->
+            <div class="flex items-center justify-center gap-2 mb-4 sm:mb-5">
+                <!-- Adjusted mobile text size: text-xs -->
+                <span class="text-xs sm:text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+                    Welcome to CollegeBox
+                </span>
+            </div>
+
+            <!-- Main heading -->
+            <!-- Adjusted mobile text size: text-3xl, added default text-gray-900 -->
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight dark:text-white leading-tight">
+                Education Resources
+                <br class="hidden sm:block">
+                <span class="text-blue-600 dark:text-blue-400">
+                    Made Easier
+                </span>
+            </h1>
+
+            <!-- Description -->
+            <!-- Adjusted mobile margin (mt-4) and text size (text-sm) -->
+            <p class="mt-4 sm:mt-6 max-w-2xl mx-auto text-sm sm:text-lg  dark:text-gray-300 leading-relaxed">
+                CollegeBox provides educational resources and digital services
+                designed to support teachers, teacher trainees, students,
+                schools and other education professionals.
+            </p>
+
+            <!-- Buttons -->
+            <!-- Increased gap to gap-4 for better breathing room when stacked -->
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mt-8">
+                <a href="#services"
+                   class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm transition">
+                    Explore Services
+                    <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+
+                <a href="{% url 'about' %}"
+                   class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-lg transition">
+                    About CollegeBox
+                </a>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<hr>
+
+<!-- =========================================
+     SERVICES
+========================================= -->
+
+<style>
+
+@media (max-width: 639px) {
+
+    #services-carousel {
+        display: block;
+        position: relative;
+        overflow: hidden;
+        min-height: 300px;
+    }
+
+    #services-carousel > div {
+        display: none;
+        width: 100%;
+        animation-duration: 0.8s;
+        animation-timing-function: ease-in-out;
+        animation-fill-mode: both;
+    }
+
+    #services-carousel > div.active {
+        display: block;
+    }
+
+    /* Slide from right to left */
+    #services-carousel > div.slide-left {
+        animation-name: serviceSlideLeft;
+    }
+
+    /* Slide from left to right */
+    #services-carousel > div.slide-right {
+        animation-name: serviceSlideRight;
+    }
+
+    @keyframes serviceSlideLeft {
+        from {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes serviceSlideRight {
+        from {
+            opacity: 0;
+            transform: translateX(-100%);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const carousel = document.getElementById("services-carousel");
+
+    if (!carousel) return;
+
+    const cards = carousel.children;
+
+    if (cards.length === 0) return;
+
+    let currentIndex = 0;
+    let direction = "left";
+
+    // Show the first card
+    cards[currentIndex].classList.add("active");
+
+    function showNextCard() {
+
+        // Remove current card
+        cards[currentIndex].classList.remove("active");
+
+        // Move to next card
+        currentIndex++;
+
+        // Restart from the beginning
+        if (currentIndex >= cards.length) {
+            currentIndex = 0;
+        }
+
+        // Alternate direction
+        direction = direction === "left" ? "right" : "left";
+
+        // Add animation
+        cards[currentIndex].classList.add("active");
+        cards[currentIndex].classList.add(
+            direction === "left"
+                ? "slide-left"
+                : "slide-right"
+        );
+
+        // Remove animation class after animation
+        setTimeout(function () {
+            cards[currentIndex].classList.remove(
+                direction === "left"
+                    ? "slide-left"
+                    : "slide-right"
+            );
+        }, 800);
+    }
+
+    // Change card every 16 seconds
+    setInterval(showNextCard, 4000);
+
+});
+</script>
+
+<section id="services" class="py-14 sm:py-16">
+
+    <!-- Section heading -->
+  
+        <h3 class="mt-2 my-6 text-center text-3xl sm:text-4xl
+                   font-bold
+                    text-green-600 dark:text-green-400">
+            What We Do
+
+</h3>
+
+
+
+    <!-- Service cards -->
+   
+    <div id="services-carousel" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- ================= ACTION RESEARCH ================= -->
+        <div class="group
+                    dark:bg-gray-800
+                    border border-gray-200 dark:border-gray-700
+                    rounded-xl
+                    p-6
+                    hover:border-blue-500
+                    dark:hover:border-blue-500
+                    hover:shadow-lg
+                    transition duration-300">
+
+            <div class="w-12 h-12
+                        rounded-lg
+                        bg-blue-100 dark:bg-blue-900/40
+                        flex items-center justify-center
+                        mb-5">
+
+                <i class="fas fa-book-open
+                          text-xl
+                          text-blue-600 dark:text-blue-400"></i>
+
+            </div>
+
+
+            <h3 class="text-xl font-bold
+                      text-gray-400 dark:text-white mb-3">
+
+                Action Research
+
+            </h3>
+
+
+            <p class="text-sm
+                      text-gray-500 dark:text-gray-400
+                      leading-relaxed mb-6">
+
+                Access action research projects, research topics and
+                educational research resources for teacher trainees
+                and education professionals.
+
+            </p>
+
+
+            <a href="{% url 'all_action_research' %}"
+               class="inline-flex items-center
+                      text-sm font-semibold
+                      text-blue-600 dark:text-blue-400
+                      hover:text-blue-700 dark:hover:text-blue-300">
+
+                Explore Research
+
+                <i class="fas fa-arrow-right ml-2"></i>
+
+            </a>
+
         </div>
 
-        <div class="p-3">
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">{{ file.field }}</h2>
-          <p class="text-gray-600 dark:text-gray-300 text-sm mb-4">
-            <a class="read_more" href="{% url 'read' file.pk %}">{{ file.topic }}</a>
-          </p>
-          <div class="flex items-center space-x-2 mb-4">
-            <span class="researcher-badge inline-block px-3 py-1 text-xs font-medium rounded-full">
-              Researched By: {{ file.researcher }}
+
+
+        <!-- ================= LESSON PLANS ================= -->
+        <div class="group
+                     dark:bg-gray-800
+                    border border-gray-200 dark:border-gray-700
+                    rounded-xl
+                    p-6
+                    hover:border-blue-500
+                    dark:hover:border-blue-500
+                    hover:shadow-lg
+                    transition duration-300">
+
+            <div class="w-12 h-12
+                        rounded-lg
+                        bg-blue-100 dark:bg-blue-900/40
+                        flex items-center justify-center
+                        mb-5">
+
+                <i class="fas fa-chalkboard-teacher
+                          text-xl
+                          text-blue-600 dark:text-blue-400"></i>
+
+            </div>
+
+
+            <h3 class="text-xl font-bold
+                       text-gray-400 dark:text-white mb-3">
+
+                Lesson Plans
+
+            </h3>
+
+
+            <p class="text-sm
+                      text-gray-600 dark:text-gray-400
+                      leading-relaxed mb-6">
+
+                Find lesson plans organized by subject, class level,
+                term, week and other important teaching requirements.
+
+            </p>
+
+
+            <a href="{% url 'all_lesson_plan' %}"
+               class="inline-flex items-center
+                      text-sm font-semibold
+                      text-blue-600 dark:text-blue-400
+                      hover:text-blue-700 dark:hover:text-blue-300">
+
+                Explore Lesson Plans
+
+                <i class="fas fa-arrow-right ml-2"></i>
+
+            </a>
+
+        </div>
+
+
+
+        <!-- ================= FLYER DESIGN ================= -->
+        <div class="group
+                    dark:bg-gray-800
+                    border border-gray-200 dark:border-gray-700
+                    rounded-xl
+                    p-6
+                    hover:border-green-500
+                    dark:hover:border-green-500
+                    hover:shadow-lg
+                    transition duration-300">
+
+            <div class="w-12 h-12
+                        rounded-lg
+                        bg-green-100 dark:bg-green-900/40
+                        flex items-center justify-center
+                        mb-5">
+
+                <i class="fas fa-paint-brush
+                          text-xl
+                          text-green-600 dark:text-green-400"></i>
+
+            </div>
+
+
+            <h3 class="text-xl font-bold
+                       text-gray-400 dark:text-white mb-3">
+
+                Flyer & Graphic Design
+
+            </h3>
+
+
+            <p class="text-sm
+                      text-gray-600 dark:text-gray-400
+                      leading-relaxed mb-6">
+
+                Professional flyers, posters, announcements and
+                digital graphics for schools, businesses, events
+                and individuals.
+
+            </p>
+
+
+            <a href="{% url 'contact' %}"
+               class="inline-flex items-center
+                      text-sm font-semibold
+                      text-green-600 dark:text-green-400
+                      hover:text-green-700">
+
+                Request a Design
+
+                <i class="fas fa-arrow-right ml-2"></i>
+
+            </a>
+
+        </div>
+
+
+
+        <!-- ================= EDUCATIONAL RESOURCES ================= -->
+        <div class="group
+                     dark:bg-gray-800
+                    border border-gray-200 dark:border-gray-700
+                    rounded-xl
+                    p-6
+                    hover:border-blue-500
+                    dark:hover:border-blue-500
+                    hover:shadow-lg
+                    transition duration-300">
+
+            <div class="w-12 h-12
+                        rounded-lg
+                        bg-blue-100 dark:bg-blue-900/40
+                        flex items-center justify-center
+                        mb-5">
+
+                <i class="fas fa-graduation-cap
+                          text-xl
+                          text-blue-600 dark:text-blue-400"></i>
+
+            </div>
+
+
+            <h3 class="text-xl font-bold
+                       text-gray-400 dark:text-white mb-3">
+
+                Educational Resources
+
+            </h3>
+
+
+            <p class="text-sm
+                      text-gray-600 dark:text-gray-400
+                      leading-relaxed mb-6">
+
+                Useful educational materials and resources to support
+                teaching, learning, research and professional development.
+
+            </p>
+
+
+            <a href="#"
+               class="inline-flex items-center
+                      text-sm font-semibold
+                      text-blue-600 dark:text-blue-400">
+
+                Explore Resources
+
+                <i class="fas fa-arrow-right ml-2"></i>
+
+            </a>
+
+        </div>
+
+
+
+        <!-- ================= DIGITAL SERVICES ================= -->
+        <div class="group
+                     dark:bg-gray-800
+                    border border-gray-200 dark:border-gray-700
+                    rounded-xl
+                    p-6
+                    hover:border-green-500
+                    dark:hover:border-green-500
+                    hover:shadow-lg
+                    transition duration-300">
+
+            <div class="w-12 h-12
+                        rounded-lg
+                        bg-green-100 dark:bg-green-900/40
+                        flex items-center justify-center
+                        mb-5">
+
+                <i class="fas fa-laptop-code
+                          text-xl
+                          text-green-600 dark:text-green-400"></i>
+
+            </div>
+
+
+            <h3 class="text-xl font-bold
+                       text-gray-400 dark:text-white mb-3">
+
+                Digital Services
+
+            </h3>
+
+
+            <p class="text-sm
+                      text-gray-600 dark:text-gray-400
+                      leading-relaxed mb-6">
+
+                Digital solutions and services for individuals,
+                schools, organizations and businesses.
+
+            </p>
+
+
+            <a href="{% url 'contact' %}"
+               class="inline-flex items-center
+                      text-sm font-semibold
+                      text-green-600 dark:text-green-400">
+
+                Contact Us
+
+                <i class="fas fa-arrow-right ml-2"></i>
+
+            </a>
+
+        </div>
+
+
+
+        <!-- ================= MORE SERVICES ================= -->
+        <div class="group
+                    dark:bg-gray-800
+                    border border-gray-200 dark:border-gray-700
+                    rounded-xl
+                    p-6
+                    hover:border-blue-500
+                    dark:hover:border-blue-500
+                    hover:shadow-lg
+                    transition duration-300">
+
+            <div class="w-12 h-12
+                        rounded-lg
+                        bg-gray-100 dark:bg-gray-700
+                        flex items-center justify-center
+                        mb-5">
+
+                <i class="fas fa-plus
+                          text-xl
+                          text-gray-600 dark:text-gray-300"></i>
+
+            </div>
+
+
+            <h3 class="text-xl font-bold
+                       text-gray-400 dark:text-white mb-3">
+
+                More Services
+
+            </h3>
+
+
+            <p class="text-sm
+                      text-gray-600 dark:text-gray-400
+                      leading-relaxed mb-6">
+
+                CollegeBox is growing. More educational resources
+                and digital services will be introduced as the
+                platform develops.
+
+            </p>
+
+
+            <span class="inline-flex items-center
+                         text-sm font-semibold
+                         text-gray-500 dark:text-gray-400">
+
+                Coming Soon
+
+                <i class="fas fa-clock ml-2"></i>
+
             </span>
-            <span class="date-badge inline-block px-3 py-1 text-xs font-medium rounded-full">
-              Posted: {{ file.date_uploaded }}
-            </span>
-          </div>
-        </div>
-      </div>
-      {% endif %}
 
-      <!-- Inject trending topics after every 5 cards -->
-      {% if show_topics and forloop.counter|divisibleby:5 %}
-      <div class="research-card mb-6 p-4 dark:bg-gray-800 rounded-lg shadow-md">
-        <h2 class="text-lg font-bold dark:text-white mb-3">🔥 Trending Topics</h2>
-        <ul class="list-disc pl-5 space-y-1 text-sm dark:text-gray-300">
-          {% for topic in trending_topics %}
-          <li>{{ topic.topic|truncatewords:5 }}</li>
-          {% endfor %}
-        </ul>
-        <div class="mt-3 text-right">
-          Want to see more?
-          <a href="{% url 'all_topics' %}" class="text-blue-600 dark:text-blue-400 text-sm hover:underline">
-            Click here
-          </a>
         </div>
-      </div>
-      {% endif %}
-    {% endfor %}
-  {% endif %}
-</div>
 
-<!-- Loading indicator -->
-<div id="loading" class="text-center py-4 hidden">
-  <span class="text-red-500 dark:text-gray-300 text-sm">Loading more content...</span>
-</div>
+    </div>
+
+</section>
+
+<hr class="border-purple-500 my-10">
+
+<!-- =========================================
+     WHY COLLEGEBOX
+========================================= -->
+<section class=" dark:bg-gray-800
+                border border-gray-300 dark:border-gray-700
+                rounded-2xl
+                overflow-hidden">
+
+    <div class="px-6 sm:px-10 lg:px-14 py-12 sm:py-16">
+
+        <div class="grid grid-cols-1 lg:grid-cols-2
+                    gap-10 lg:gap-16
+                    items-center">
+
+
+            <!-- Text -->
+            <div>
+
+                <span class="text-sm font-semibold uppercase tracking-wide
+                             text-blue-600 dark:text-blue-400">
+
+                    Why CollegeBox?
+
+                </span>
+
+
+                <h3 class="mt-2 mb-5
+                           text-3xl sm:text-4xl
+                           font-bold
+                           dark:text-white">
+
+                    Everything in One Place
+
+            </h3>
+
+
+                <p class="text-gray-600 dark:text-gray-300
+                          leading-relaxed mb-6">
+
+                    CollegeBox brings educational resources and digital
+                    services together on one platform, making it easier
+                    for users to discover the resources and services
+                    they need.
+
+                </p>
+
+
+                <div class="flex flex-wrap gap-3">
+
+                    <div class="flex items-center gap-2
+                                text-sm font-medium
+                                text-gray-700 dark:text-gray-300">
+
+                        <i class="fas fa-check-circle
+                                  text-green-500"></i>
+
+                        Educational Resources
+
+                    </div>
+
+
+                    <div class="flex items-center gap-2
+                                text-sm font-medium
+                                text-gray-700 dark:text-gray-300">
+
+                        <i class="fas fa-check-circle
+                                  text-green-500"></i>
+
+                        Digital Services
+
+                    </div>
+
+
+                    <div class="flex items-center gap-2
+                                text-sm font-medium
+                                text-gray-700 dark:text-gray-300">
+
+                        <i class="fas fa-check-circle
+                                  text-green-500"></i>
+
+                        Easy Access
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Features -->
+            <div class="grid grid-cols-2 gap-4">
+
+
+                <div class="bg-white dark:bg-gray-900
+                            border border-gray-200 dark:border-gray-700
+                            rounded-xl p-5">
+
+                    <i class="fas fa-search
+                              text-blue-600 dark:text-blue-400
+                              text-xl mb-3"></i>
+
+                    <h3 class="font-bold
+                               text-gray-900 dark:text-white">
+
+                        Easy to Find
+
+                    </h3>
+
+                    <p class="text-sm
+                              text-gray-500 dark:text-gray-400
+                              mt-1">
+
+                        Search and discover useful resources.
+
+                    </p>
+
+                </div>
+
+
+                <div class="bg-white dark:bg-gray-900
+                            border border-gray-200 dark:border-gray-700
+                            rounded-xl p-5">
+
+                    <i class="fas fa-book
+                              text-green-600 dark:text-green-400
+                              text-xl mb-3"></i>
+
+                    <h3 class="font-bold
+                               text-gray-900 dark:text-white">
+
+                        Education Focused
+
+                    </h3>
+
+                    <p class="text-sm
+                              text-gray-500 dark:text-gray-400
+                              mt-1">
+
+                        Built around educational needs.
+
+                    </p>
+
+                </div>
+
+
+                <div class="bg-white dark:bg-gray-900
+                            border border-gray-200 dark:border-gray-700
+                            rounded-xl p-5">
+
+                    <i class="fas fa-mobile-screen
+                              text-blue-600 dark:text-blue-400
+                              text-xl mb-3"></i>
+
+                    <h3 class="font-bold
+                               text-gray-900 dark:text-white">
+
+                        Responsive
+
+                    </h3>
+
+                    <p class="text-sm
+                              text-gray-500 dark:text-gray-400
+                              mt-1">
+
+                        Works across different devices.
+
+                    </p>
+
+                </div>
+
+
+                <div class="bg-white dark:bg-gray-900
+                            border border-gray-200 dark:border-gray-700
+                            rounded-xl p-5">
+
+                    <i class="fas fa-layer-group
+                              text-green-600 dark:text-green-400
+                              text-xl mb-3"></i>
+
+                    <h3 class="font-bold
+                               text-gray-900 dark:text-white">
+
+                        Growing
+
+                    </h3>
+
+                    <p class="text-sm
+                              text-gray-500 dark:text-gray-400
+                              mt-1">
+
+                        New services can be added over time.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================================
+     CALL TO ACTION
+========================================= -->
+<section class="py-14 sm:py-16 text-center">
+
+    <div class="max-w-3xl mx-auto">
+
+        <div class="w-14 h-14 mx-auto
+                    rounded-full
+                    bg-blue-100 dark:bg-blue-900/40
+                    flex items-center justify-center mb-5">
+
+            <i class="fas fa-box-open
+                      text-blue-600 dark:text-blue-400
+                      text-xl"></i>
+
+        </div>
+
+
+        <h3 class="text-3xl sm:text-4xl
+                   font-bold
+                    dark:text-white">
+
+            Explore CollegeBox
+
+        </h3>
+
+
+        <p class="mt-3
+                  text-gray-600 dark:text-gray-400">
+
+            Discover educational resources and services designed
+            to make your work easier.
+
+        </p>
+
+
+        <div class="flex flex-col sm:flex-row
+                    justify-center gap-3 mt-7">
+
+            <a href="{% url 'all_lesson_plan' %}"
+               class="inline-flex items-center justify-center
+                      px-6 py-3
+                      bg-blue-600 hover:bg-blue-700
+                      text-white font-semibold
+                      rounded-lg transition">
+
+                Lesson Plans
+
+                <i class="fas fa-arrow-right ml-2"></i>
+
+            </a>
+
+
+            <a href="{% url 'contact' %}"
+               class="inline-flex items-center justify-center
+                      px-6 py-3
+                      bg-gray-100 hover:bg-gray-200
+                      dark:bg-gray-700 dark:hover:bg-gray-600
+                      text-gray-700 dark:text-gray-200
+                      font-semibold
+                      rounded-lg transition">
+
+                Contact Us
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
 {% endblock %}
 

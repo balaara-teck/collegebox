@@ -82,12 +82,15 @@
 
 
   <body
-    class="dark:bg-gray-900 min-h-screen transition-colors duration-300 flex"
+    class="bg-white dark:bg-gray-600 min-h-screen transition-colors duration-2 flex"
   >
+  
     <!-- general whatsapp chat button -->
     <button onclick="ChatOnWhatsApp()" class="floating-btn">
       <i class="fas fa-comments"></i>
     </button>
+
+   
    <!-- Full access payment scripts -->
 
     <div
@@ -188,43 +191,149 @@
         >
           Field Areas
         </h2>
-        <ul>
-          <li>
-            <a
-              href="{% url 'search_files' 'Science' %}"
-              class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-              ><i class="fas fa-flask"></i> Science</a
-            >
-          </li>
-          <li>
-            <a
-              href="{% url 'search_files' 'Technology' %}"
-              class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-              ><i class="fas fa-microchip"></i> Technology</a
-            >
-          </li>
-          <li>
-            <a
-              href="{% url 'search_files' 'Mathematics' %}"
-              class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-              ><i class="fas fa-square-root-variable"></i> Mathematics</a
-            >
-          </li>
-          <li>
-            <a
-              href="{% url 'search_files' 'English' %}"
-              class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-              ><i class="fas fa-language"></i> English</a
-            >
-          </li>
-          <li>
-            <a
-              href="{% url 'search_files' 'Social' %}"
-              class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-              ><i class="fas fa-users"></i> Social Sciences</a
-            >
-          </li>
-        </ul>
+      
+          <ul>
+            <!-- Science -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Science' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-flask"></i> Science
+              </a>
+            </li>
+
+            <!-- Computing -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Computing' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-tools"></i> Computing
+              </a>
+            </li>
+
+            <!-- Mathematics -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Mathematics' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-square-root-variable"></i> Mathematics
+              </a>
+            </li>
+
+            <!-- English Language -->
+            <li>
+              <a
+                href="{% url 'search_files' 'English Language' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-language"></i> English Language
+              </a>
+            </li>
+
+            <!-- Career Technology -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Career Technology' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-tools"></i> Career Technology
+              </a>
+            </li>
+
+            <!-- Creative Arts and Design -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Creative Arts and Design' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-palette"></i> Creative Arts and Design
+              </a>
+            </li>
+
+            <!-- Social Studies -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Social Studies' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-users"></i> Social Studies
+              </a>
+            </li>
+
+            <!-- Religious and Moral Education -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Religious and Moral Education' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-book-bible"></i> Religious and Moral Education
+              </a>
+            </li>
+
+            <!-- Ghanaian Language -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Ghanaian Language' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-comments"></i> Ghanaian Language
+              </a>
+            </li>
+
+            <!-- French Language -->
+            <li>
+              <a
+                href="{% url 'search_files' 'French Language' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-language"></i> French Language
+              </a>
+            </li>
+
+            <!-- Arabic -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Arabic' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-language"></i> Arabic
+              </a>
+            </li>
+
+            <!-- Physical Education and Health -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Physical Education and Health' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-person-running"></i> Physical Education and Health
+              </a>
+            </li>
+
+            <!-- History -->
+            <li>
+              <a
+                href="{% url 'search_files' 'History' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-landmark"></i> History
+              </a>
+            </li>
+
+            <!-- Our World Our People -->
+            <li>
+              <a
+                href="{% url 'search_files' 'Our World Our People' %}"
+                class="sidebar-link flex items-center gap-2 px-4 text-sm text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                <i class="fas fa-globe"></i> Our World Our People
+              </a>
+            </li>
+          </ul>
+
 
         <!-- Categories Heading -->
         <h2
@@ -408,6 +517,13 @@
       </main>
 
       <!-- Floating Share Button -->
+
+      <a href="hh"
+        class="fixed bottom-40 floating-share-btn right-6 bg-red-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition"
+      >
+        <i>+</i>
+      </a>
+
       <button
         onclick="toggleShareOptions()"
         class="fixed bottom-15 floating-share-btn right-6 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition"
@@ -699,6 +815,5 @@
     }
   });
 </script>
-
   </body>
 </html>
