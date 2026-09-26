@@ -44,23 +44,38 @@ def custom_404_view(request, exception=None):
 
 handler404 = custom_404_view
 
-def search_files(request, category=""):
-    
-    query = category or request.POST.get('q', '').strip()
-    if query:
-        uploaded_files = ActionResearchModel.objects.filter(
-            Q(topic__icontains=query) |
-            Q(researcher__icontains=query)|
-            Q(subject__icontains=query)
 
-           
-        )
-        return render(request, "action_research.html", {
-        "uploaded_files": uploaded_files,}
-        )
-   
-    else:
+
+def search_files(request, category=""):
+
+    # Get search term from category link or search form
+    query = category or request.POST.get('q', '').strip()
+
+    if not query:
         return redirect('home')
+
+    # Search Action Research
+    uploaded_files = ActionResearchModel.objects.filter(
+        Q(topic__icontains=query) |
+        Q(researcher__icontains=query) |
+        Q(subject__icontains=query)
+    )
+
+    # Search Lesson Plans
+    lesson_plans = LessonPlanModel.objects.filter(
+        Q(subject__icontains=query) |
+        Q(class_level__icontains=query) |
+        Q(term__icontains=query) |
+        Q(strand__icontains=query) |
+        Q(sub_strand__icontains=query) 
+        
+    )
+
+    return render(request, "search_results.html", {
+        "query": query,
+        "uploaded_files": uploaded_files,
+        "lesson_plans": lesson_plans,
+    })
 
 def field_topics(request,field):
     all_topics = ActionResearchModel.objects.filter(

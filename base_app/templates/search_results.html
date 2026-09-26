@@ -1,0 +1,370 @@
+
+{% extends "home.html" %}
+
+{% block title %}Search Results - CollegeBox{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto py-6">
+
+    <!-- Search Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-center dark:text-white">
+            Search Results
+        </h1>
+
+        <p class="mt-2 text-gray-600 dark:text-gray-300">
+            Results for:
+            <span class="font-semibold text-blue-600 dark:text-blue-400">
+                "{{ query }}"
+            </span>
+        </p>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- ACTION RESEARCH RESULTS -->
+    <!-- ========================= -->
+
+    {% if uploaded_files %}
+
+    <section class="mb-12">
+
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h3 class="text-2xl font-bold dark:text-white">
+                    Action Research
+                </h3>
+
+                <p class="text-sm  text-green-700 dark:text-green-400 mt-1">
+                    {{ uploaded_files|length }}
+                    result{{ uploaded_files|length|pluralize }}
+                    found
+                </p>
+            </div>
+        </div>
+
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            {% for file in uploaded_files %}
+
+            <div class="research-card bg-white dark:bg-slate-800
+                        border border-gray-200 dark:border-gray-700
+                        rounded-xl p-5
+                        transition-all duration-300
+                        hover:shadow-lg
+                        hover:-translate-y-1">
+
+                <!-- Subject -->
+                <div class="flex items-center justify-between mb-4">
+
+                    <span class="inline-flex items-center
+                                 px-3 py-1 rounded-full
+                                 text-xs font-semibold
+                                 bg-blue-100 text-blue-700
+                                 dark:bg-blue-900/40
+                                 dark:text-blue-300">
+
+                        {{ file.subject }}
+
+                    </span>
+
+                    {% if file.chapter %}
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                        Chapter {{ file.chapter }}
+                    </span>
+                    {% endif %}
+
+                </div>
+
+
+                <!-- Topic -->
+                <h3 class="text-lg font-bold dark:text-white mb-3">
+
+                    {{ file.topic }}
+
+                </h3>
+
+
+                <!-- Researcher -->
+                {% if file.researcher %}
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-2">
+
+                    <i class="fas fa-user mr-2 text-blue-500"></i>
+
+                    {{ file.researcher }}
+
+                </p>
+                {% endif %}
+
+
+                <!-- Date -->
+                {% if file.date_uploaded %}
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">
+
+                    <i class="fas fa-calendar-alt mr-2"></i>
+
+                    {{ file.date_uploaded|date:"M d, Y" }}
+
+                </p>
+                {% endif %}
+
+
+                <!-- View Button -->
+                <a href="{% url 'view_or_download_any_file' 'action_research' file.pk %}"
+                   class="inline-flex items-center
+                          justify-center w-full
+                          px-4 py-2.5
+                          bg-blue-600 hover:bg-blue-700
+                          text-white
+                          rounded-lg
+                          font-semibold
+                          transition">
+
+                    View Action Research
+
+                    <i class="fas fa-arrow-right ml-2"></i>
+
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+
+    <!-- ========================= -->
+    <!-- LESSON PLAN RESULTS -->
+    <!-- ========================= -->
+
+    {% if lesson_plans %}
+
+    <section class="mb-12">
+
+        <div class="flex items-center justify-between mb-5">
+
+            <div>
+
+                <h3 class="text-2xl font-bold dark:text-white">
+                    Lesson Plans
+                </h3>
+
+                <p class="text-sm text-green-700 dark:text-green-400 mt-1">
+
+                    {{ lesson_plans|length }}
+                    result{{ lesson_plans|length|pluralize }}
+                    found
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            {% for lesson in lesson_plans %}
+
+            <div class="research-card bg-white dark:bg-slate-800
+                        border border-gray-200 dark:border-gray-700
+                        rounded-xl p-5
+                        transition-all duration-300
+                        hover:shadow-lg
+                        hover:-translate-y-1">
+
+                <!-- Subject and Class -->
+
+                <div class="flex items-center justify-between
+                            gap-2 mb-4">
+
+                    <span class="inline-flex items-center
+                                 px-3 py-1 rounded-full
+                                 text-xs font-semibold
+                                 bg-green-100 text-green-700
+                                 dark:bg-green-900/40
+                                 dark:text-green-300">
+
+                        {{ lesson.subject }}
+
+                    </span>
+
+                    <span class="text-xs font-medium
+                                  dark:text-gray-400">
+
+                        {{ lesson.class_level }}
+
+                    </span>
+
+                </div>
+
+                <!-- Strand -->
+
+                {% if lesson.strand %}
+                <p class="text-sm  dark:black mb-2">
+
+                    <i class="fas fa-layer-group mr-2 text-green-500"></i>
+
+                    <span class="font-medium text-green-700">Strand:</span>
+                    {{ lesson.strand }}
+
+                </p>
+                {% endif %}
+
+
+                <!-- Sub-strand -->
+
+                {% if lesson.sub_strand %}
+                <p class="text-sm dark:black mb-2">
+
+                    <i class="fas fa-sitemap mr-2 text-green-500"></i>
+
+                    <span class="font-medium text-green-700">Sub-strand:</span>
+                    {{ lesson.sub_strand }}
+
+                </p>
+                {% endif %}
+
+
+                <!-- Indicator -->
+
+                {% if lesson.indicator %}
+                <p class="text-sm dark:black mb-3">
+
+                    <i class="fas fa-bullseye mr-2 text-green-500"></i>
+
+                    <span class="font-medium text-green-700">Indicator:</span>
+                    {{ lesson.indicator }}
+
+                </p>
+                {% endif %}
+
+
+                <!-- Term / Week -->
+
+                <div class="flex flex-wrap gap-2 mb-4">
+
+                    {% if lesson.term %}
+                    <span class="text-xs
+                                 bg-gray-100 dark:bg-gray-700
+                                 text-gray-600 dark:text-gray-300
+                                 px-2.5 py-1 rounded-md">
+
+                        {{ lesson.term }}
+
+                    </span>
+                    {% endif %}
+
+                    {% if lesson.week %}
+                    <span class="text-xs
+                                 bg-gray-100 dark:bg-gray-700
+                                 text-gray-600 dark:text-gray-300
+                                 px-2.5 py-1 rounded-md">
+
+                        Week {{ lesson.week }}
+
+                    </span>
+                    {% endif %}
+
+                </div>
+
+
+                <!-- View Button -->
+
+                <a href="{% url 'view_or_download_any_file' 'lesson_plan' lesson.pk %}"
+                   class="inline-flex items-center
+                          justify-center w-full
+                          px-4 py-2.5
+                          bg-green-600 hover:bg-green-700
+                          text-white
+                          rounded-lg
+                          font-semibold
+                          transition">
+
+                    View Lesson Plan
+
+                    <i class="fas fa-arrow-right ml-2"></i>
+
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+
+    <!-- ========================= -->
+    <!-- NO RESULTS -->
+    <!-- ========================= -->
+
+    {% if not uploaded_files and not lesson_plans %}
+
+    <div class="text-center py-16">
+
+        <div class="w-20 h-20 mx-auto mb-5
+                    flex items-center justify-center
+                    rounded-full
+                    bg-gray-100 dark:bg-gray-800">
+
+            <i class="fas fa-search
+                      text-3xl
+                      text-gray-400"></i>
+
+        </div>
+
+
+        <h3 class="text-2xl font-bold
+                   dark:text-white">
+
+            No results found
+
+        </h3>
+
+
+        <p class="mt-2 dark:text-gray-400">
+
+            We couldn't find anything matching
+            <span class="font-semibold">
+                "{{ query }}"
+            </span>.
+
+        </p>
+
+
+        <a href="/"
+           class="inline-flex items-center
+                  mt-6
+                  px-5 py-2.5
+                  bg-blue-600 hover:bg-blue-700
+                  text-white
+                  rounded-lg
+                  font-semibold
+                  transition">
+
+            <i class="fas fa-home mr-2"></i>
+
+            Back to Home
+
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
