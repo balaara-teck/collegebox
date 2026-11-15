@@ -25,8 +25,8 @@ urlpatterns = [
     path("donate/", views.donate_view, name="donate"),
     path("about/", views.about_view, name="about"),
     path("coming-soon/", views.under_development_view, name="under_development"),
-    path('search/', views.search_files, name='search_files'),
-    path('search/<str:category>', views.search_files, name='search_files'),
+    path("search/", views.search_files, name="search_files"),
+    path("search/<str:category>", views.search_files, name="search_files"),
     path("all_topics/", views.all_topics, name="all_topics"),
     path("load-more/", views.load_more_files, name="load_more_files"),
     path(
@@ -35,7 +35,8 @@ urlpatterns = [
         {'sitemaps': sitemaps},
         name='django.contrib.sitemaps.views.sitemap'
     ),
-    path("files/<int:pk>/", views.File_detail, name="file_detail")
+    path("files/<int:pk>/", views.File_detail, name="file_detail"),
+    path("uniquesubject/<str:field>/",views.field_topics, name="field_topic")
 ]
 
 urlpatterns += [

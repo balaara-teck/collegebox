@@ -43,15 +43,16 @@
             <!-- Buttons -->
             <!-- Increased gap to gap-4 for better breathing room when stacked -->
             <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mt-8">
-                <a href="#services"
+                <a href="{% url 'all_action_research' %} "
                    class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm transition">
-                    Explore Services
+                    Action Research
                     <i class="fas fa-arrow-right ml-2"></i>
                 </a>
 
-                <a href="{% url 'about' %}"
+                <a href="{% url 'all_lesson_plan' %}"
                    class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-lg transition">
-                    About CollegeBox
+                   Lesson Plans
+                    <i class="fas fa-arrow-right ml-2"></i>
                 </a>
             </div>
 
@@ -224,7 +225,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <h3 class="text-xl font-bold
                       text-indigo-400 dark:text-white mb-3">
 
-                Action Research
+                Research Writing
 
             </h3>
 
@@ -415,7 +416,7 @@ document.addEventListener("DOMContentLoaded", function () {
             </p>
 
 
-            <a href="#"
+            <a href="{% url 'contact' %}"
             class="inline-flex items-center
                     text-sm font-semibold
                     text-blue-600 dark:text-blue-400">
@@ -454,7 +455,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <h3 class="text-xl font-bold
                        text-purple-400 dark:text-white mb-3">
 
-                Digital Services
+                Website and Mobile App design
 
             </h3>
 
@@ -527,15 +528,15 @@ document.addEventListener("DOMContentLoaded", function () {
             </p>
 
 
-            <span class="inline-flex items-center
+           <a href="{% url 'contact' %}" class="inline-flex items-center
                          text-sm font-semibold
                          text-green-500 dark:text-green-400">
 
-                What do you need?
+                Contact Us
 
                 <i class="fas fa-clock ml-2"></i>
 
-            </span>
+           </a>
 
         </div>
 

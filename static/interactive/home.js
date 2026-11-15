@@ -1,37 +1,18 @@
-const phrases = [
-    "Hello!",
-    "Only Action Research",
-    "Just Action Research",
-    "My Action Research"
-];
-
-let currentIndex = 0;
-const dynamicTextElement = document.getElementById('dynamic-text');
-
-// Function to update the text
-function changeText() {
-    dynamicTextElement.textContent = phrases[currentIndex];
-    currentIndex = (currentIndex + 1) % phrases.length; // Loop through the phrases
-}
-
-setInterval(changeText, 5000);
-changeText();
-
 // for sms communications
 function ChatOnSMS() {
   const title = "Hello Sir, I need help with my project, please.";
-  // ✅ Remove the plus sign — most mobile browsers expect plain digits
-  const phoneNumber = "233531164548"; // Ghana number without '+'
+  const phoneNumber = "233209921290"; 
   const smsUrl = `sms:${phoneNumber}?body=${decodeURIComponent(
     title
   )}`;
   window.location.href = smsUrl;
 }
 
+
 // for whatsapp communications
 function ChatOnWhatsApp() {
     const confirmChat = confirm(
-      "Do you want to chat Project Analyst for your project?\nUnable to open Whatsapp automatically, chat manually on 0274216832"
+      "You are about to chat CollegeBox Admin\If Whatsapp does not open automatically, chat manually on 0274216832"
     );
     if (!confirmChat) return;
 
@@ -55,9 +36,11 @@ function ChatOnWhatsApp() {
       }, 2000); 
     }
   }
+
+
 // Floating Share Button functionality
   function getShareContent() {
-    const title = "Hello dear friend, you can learn about action research from this site as a teacher trainee.\nWhatsapp the site at 0274216832 or visit "; // You can customize this
+    const title = "Hello friend, I just discovered a platform called CollegeBox full of educational resources.\nYou can get educational materials for free.\nFor more info, contact admin at 0274216832 or visit "; // You can customize this
     const url = window.location.href; // Dynamically gets the current page URL
     return {
       title: encodeURIComponent(title),
@@ -68,14 +51,11 @@ function ChatOnWhatsApp() {
 // Function to share via SMS
   function shareOnSMS() {
     const { url, title } = getShareContent();
-    // ✅ No phone number — allows the user to choose a contact
     const smsUrl = `sms:?body=${decodeURIComponent(title)}${decodeURIComponent(
       url
     )}`;
-    window.location.href = smsUrl; // Opens the SMS app with pre-filled text
+    window.location.href = smsUrl; 
   }
-
-
 
 // Function to share on Facebook
 function shareOnFacebook() {
@@ -116,20 +96,12 @@ function copyLink() {
     });
 }
 
-    function toggleShareOptions() {
-        const shareOptions = document.getElementById('shareOptionsFloat');
-        shareOptions.classList.toggle('show');
-    }
+  function toggleShareOptions() {
+      const shareOptions = document.getElementById('shareOptionsFloat');
+      shareOptions.classList.toggle('show');
+  }
 
-    // Close share options when clicking outside
-    document.addEventListener('click', function(event) {
-        const shareOptions = document.getElementById('shareOptionsFloat');
-        const floatingShareBtn = document.querySelector('.floating-share-btn');
-        
-        if (!shareOptions.contains(event.target) && !floatingShareBtn.contains(event.target)) {
-            shareOptions.classList.remove('show');
-        }
-    });
+    
 
     
 

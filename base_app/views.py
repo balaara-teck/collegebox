@@ -79,7 +79,7 @@ def search_files(request, category=""):
 
 def field_topics(request,field):
     all_topics = ActionResearchModel.objects.filter(
-        Q(field__icontains=field)
+        Q(subject__icontains=field)
         ).order_by('-date_uploaded')
     
     return render(request, "field_topics.html", {
