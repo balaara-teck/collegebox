@@ -10,6 +10,10 @@ from django.http import HttpResponse
 from django.db.models import Q  
 from django.http import JsonResponse
 from django.core import serializers 
+from django.contrib.auth.decorators import login_required
+from .decorators import authentication_required
+from django.contrib import messages
+
 
 def home(request):
      return render(request, "index.html")
@@ -180,15 +184,24 @@ def lesson_plan_detail(request, pk):
 
     return render(request, "file_detail.html", context)
 
+
+@authentication_required(
+    message="Authentication required to access this page."
+)
 def all_action_research(request):
     # Fetch all files in random order
-    uploaded_files = list(ActionResearchModel.objects.all().order_by('?'))
+    uploaded_files = list(
+        ActionResearchModel.objects.all().order_by('?')
+    )
 
     # Randomly decide whether to show topics or projects
     choice = random.choice(["topics", "projects"])
 
-    # Randomly pick trending topics if choice is topics
-    trending_topics = list(ActionResearchModel.objects.all().order_by('?'))[:2] if choice == "topics" else []
+    # Randomly pick trending topics
+    trending_topics = (
+        list(ActionResearchModel.objects.all().order_by('?'))[:2]
+        if choice == "topics" else []
+    )
 
     return render(request, "action_research.html", {
         "uploaded_files": uploaded_files,
@@ -196,6 +209,9 @@ def all_action_research(request):
         "trending_topics": trending_topics
     })
 
+@authentication_required(
+    message="Authentication required to access this page."
+)
 def all_lesson_plan(request):
     lesson_plans = LessonPlanModel.objects.all().order_by('-created_at')
 

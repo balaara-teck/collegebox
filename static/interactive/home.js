@@ -12,7 +12,7 @@ function ChatOnSMS() {
 // for whatsapp communications
 function ChatOnWhatsApp() {
     const confirmChat = confirm(
-      "You are about to chat CollegeBox Admin\If Whatsapp does not open automatically, chat manually on 0274216832"
+      "You are about to chat CollegeBox Admin\nIf Whatsapp does not open automatically, manually chat on 0274216832"
     );
     if (!confirmChat) return;
 
@@ -40,7 +40,7 @@ function ChatOnWhatsApp() {
 
 // Floating Share Button functionality
   function getShareContent() {
-    const title = "Hello friend, I just discovered a platform called CollegeBox full of educational resources.\nYou can get educational materials for free.\nFor more info, contact admin at 0274216832 or visit "; // You can customize this
+    const title = "Hello friend, I just discovered a platform called CollegeBox which is full of educational resources.\nYou can get lesson plans, vetted action research topics and samples for free.\nFor more info, contact admin at 0274216832 or visit "; // You can customize this
     const url = window.location.href; // Dynamically gets the current page URL
     return {
       title: encodeURIComponent(title),

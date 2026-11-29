@@ -29,8 +29,30 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "base_app.apps.BaseAppConfig",
     'django.contrib.sitemaps',
+
+    # Allauth
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
   
 ]
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+SITE_ID = 1
+
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/'
+
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
+
+ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
+
+ACCOUNT_EMAIL_VERIFICATION = 'none'
 
 JAZZMIN_UI_TWEAKS = {
     "theme": "darkly",  # Optional: themes like darkly, flatly, cyborg
@@ -77,6 +99,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = "engine.urls"
@@ -84,7 +107,7 @@ ROOT_URLCONF = "engine.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [ BASE_DIR / 'templates'],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

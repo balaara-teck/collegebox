@@ -446,7 +446,6 @@
           </div>
         </div>
       </nav>
-
       <!-- Main Content -->
       <main class="max-w-7xl mx-auto mt-[70px] px-4 sm:px-6 lg:px-3 py-4">
         {% block content %} {% endblock %}
@@ -637,17 +636,6 @@
       });
     </script>
 
-<!-- Full access payment scripts -->
-    <script>
-        function openPopup(event) {
-            event.preventDefault();
-            document.getElementById("paymentPopup").classList.remove("hidden");
-        }
-
-        function closePopup() {
-            document.getElementById("paymentPopup").classList.add("hidden");
-        }
-    </script>
 <!-- dark mode -->
     <script>
       const toggleButton = document.getElementById("theme-toggle");
