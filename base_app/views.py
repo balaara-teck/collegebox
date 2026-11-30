@@ -13,7 +13,77 @@ from django.core import serializers
 from django.contrib.auth.decorators import login_required
 from .decorators import authentication_required
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import get_user_model
+from django.shortcuts import render
 
+from base_app.models import ActionResearchModel
+
+
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import get_user_model
+from django.db.models import Count
+
+
+
+
+@staff_member_required
+def dashboard(request):
+    # Research statistics
+    total_research = ActionResearchModel.objects.count()
+    approved_research = ActionResearchModel.objects.filter(
+        is_approved=True
+    ).count()
+    pending_research = ActionResearchModel.objects.filter(
+        is_approved=False
+    ).count()
+
+    # Lesson plan statistics
+    total_lesson_plans = LessonPlanModel.objects.count()
+    approved_lesson_plans = LessonPlanModel.objects.filter(
+        is_approved=True
+    ).count()
+    pending_lesson_plans = LessonPlanModel.objects.filter(
+        is_approved=False
+    ).count()
+
+    # User statistics
+    total_users = get_user_model().objects.count()
+
+    # Research grouped by subject
+    subject_statistics = (
+        ActionResearchModel.objects
+        .values('subject')
+        .annotate(total=Count('id'))
+        .order_by('-total')
+    )
+
+    # Recent uploads
+    recent_research = ActionResearchModel.objects.order_by(
+        '-date_uploaded'
+    )[:6]
+
+    recent_lesson_plans = LessonPlanModel.objects.order_by(
+        '-created_at'
+    )[:6]
+
+    context = {
+        'total_research': total_research,
+        'approved_research': approved_research,
+        'pending_research': pending_research,
+
+        'total_lesson_plans': total_lesson_plans,
+        'approved_lesson_plans': approved_lesson_plans,
+        'pending_lesson_plans': pending_lesson_plans,
+
+        'total_users': total_users,
+        'subject_statistics': subject_statistics,
+
+        'recent_research': recent_research,
+        'recent_lesson_plans': recent_lesson_plans,
+    }
+
+    return render(request, 'dashboard/index.html', context)
 
 def home(request):
      return render(request, "index.html")

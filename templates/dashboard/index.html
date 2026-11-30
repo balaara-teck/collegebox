@@ -1,0 +1,347 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Action Research</title>
+    <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fas fa-book-open"></i>
+            </div>
+            <div>
+                <h2>Action Research</h2>
+                <small>Management Portal</small>
+            </div>
+        </div>
+
+        <div class="menu-label">MAIN MENU</div>
+
+        <nav>
+            <a href="{% url 'dashboard' %}" class="nav-link active">
+                <i class="fas fa-chart-pie"></i>
+                Dashboard
+            </a>
+
+            <a href="/admin/base_app/actionresearchmodel/" class="nav-link">
+                <i class="fas fa-file-alt"></i>
+                Research Documents
+            </a>
+
+            <a href="/admin/base_app/lessonplanmodel/" class="nav-link">
+                <i class="fas fa-book"></i>
+                Lesson Plans
+            </a>
+
+            <a href="/admin/auth/user/" class="nav-link">
+                <i class="fas fa-users"></i>
+                Users
+            </a>
+
+            <a href="/admin/" class="nav-link">
+                <i class="fas fa-sliders-h"></i>
+                Administration
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ request.user.username|first|upper }}
+                </div>
+                <div class="profile-info">
+                    <strong>{{ request.user.username }}</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+
+            <a href="{% url 'account_logout' %}" class="logout-link">
+                <i class="fas fa-sign-out-alt"></i>
+                Sign out
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Welcome back, {{ request.user.username }}. Here's what's happening.</p>
+            </div>
+
+            <a href="/admin/" class="admin-button">
+                <i class="fas fa-cog"></i>
+                Admin Panel
+            </a>
+        </header>
+
+        <!-- Statistics -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-icon blue">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div>
+                    <p>Total Research</p>
+                    <h2>{{ total_research }}</h2>
+                    <small>Research documents</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>
+                    <p>Approved Research</p>
+                    <h2>{{ approved_research }}</h2>
+                    <small>Approved documents</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div>
+                    <p>Pending Research</p>
+                    <h2>{{ pending_research }}</h2>
+                    <small>Awaiting approval</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon purple">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div>
+                    <p>Total Users</p>
+                    <h2>{{ total_users }}</h2>
+                    <small>Registered accounts</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon teal">
+                    <i class="fas fa-book"></i>
+                </div>
+                <div>
+                    <p>Lesson Plans</p>
+                    <h2>{{ total_lesson_plans }}</h2>
+                    <small>Uploaded lesson plans</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon red">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+                <div>
+                    <p>Pending Lessons</p>
+                    <h2>{{ pending_lesson_plans }}</h2>
+                    <small>Awaiting approval</small>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Middle section -->
+        <section class="content-grid">
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Research by Subject</h3>
+                        <p>Distribution of uploaded research documents</p>
+                    </div>
+                    <i class="fas fa-chart-bar heading-icon"></i>
+                </div>
+
+                <div class="subject-list">
+                    {% for item in subject_statistics %}
+                        <div class="subject-item">
+                            <div class="subject-info">
+                                <span>{{ item.subject }}</span>
+                                <strong>{{ item.total }}</strong>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill"
+                                     style="width: {% widthratio item.total total_research 100 %}%">
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="empty-state">No research documents available yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="panel approval-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Approval Overview</h3>
+                        <p>Content approval status</p>
+                    </div>
+                    <i class="fas fa-clipboard-check heading-icon"></i>
+                </div>
+
+                <div class="approval-row">
+                    <div>
+                        <span>Research approved</span>
+                        <strong>{{ approved_research }}</strong>
+                    </div>
+                    <span class="status approved">Approved</span>
+                </div>
+
+                <div class="approval-row">
+                    <div>
+                        <span>Research pending</span>
+                        <strong>{{ pending_research }}</strong>
+                    </div>
+                    <span class="status pending">Pending</span>
+                </div>
+
+                <div class="approval-row">
+                    <div>
+                        <span>Lessons approved</span>
+                        <strong>{{ approved_lesson_plans }}</strong>
+                    </div>
+                    <span class="status approved">Approved</span>
+                </div>
+
+                <div class="approval-row">
+                    <div>
+                        <span>Lessons pending</span>
+                        <strong>{{ pending_lesson_plans }}</strong>
+                    </div>
+                    <span class="status pending">Pending</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Recent research -->
+        <section class="panel table-panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>Recent Research Uploads</h3>
+                    <p>The latest research documents added to the platform</p>
+                </div>
+                <a href="/admin/base_app/actionresearchmodel/" class="view-all">
+                    View all <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Research Topic</th>
+                            <th>Subject</th>
+                            <th>Researcher</th>
+                            <th>Date Uploaded</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for research in recent_research %}
+                        <tr>
+                            <td class="topic-cell">{{ research.topic }}</td>
+                            <td>{{ research.get_subject_display }}</td>
+                            <td>{{ research.researcher|default:"Not specified" }}</td>
+                            <td>{{ research.date_uploaded|date:"M d, Y" }}</td>
+                            <td>
+                                {% if research.is_approved %}
+                                    <span class="status approved">Approved</span>
+                                {% else %}
+                                    <span class="status pending">Pending</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                No research uploads found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Recent lesson plans -->
+        <section class="panel table-panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>Recent Lesson Plans</h3>
+                    <p>Recently uploaded teaching resources</p>
+                </div>
+                <a href="/admin/base_app/lessonplanmodel/" class="view-all">
+                    View all <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Indicator</th>
+                            <th>Subject</th>
+                            <th>Class</th>
+                            <th>Term</th>
+                            <th>Week</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lesson in recent_lesson_plans %}
+                        <tr>
+                            <td class="topic-cell">{{ lesson.indicator }}</td>
+                            <td>{{ lesson.get_subject_display }}</td>
+                            <td>{{ lesson.class_level }}</td>
+                            <td>{{ lesson.term }}</td>
+                            <td>{{ lesson.week }}</td>
+                            <td>
+                                {% if lesson.is_approved %}
+                                    <span class="status approved">Approved</span>
+                                {% else %}
+                                    <span class="status pending">Pending</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                No lesson plans found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="footer">
+            &copy; {% now "Y" %} Action Research. All rights reserved.
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>
