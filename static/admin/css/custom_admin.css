@@ -1,0 +1,82 @@
+
+/* Action Research Admin Theme */
+
+:root {
+    --primary: #2586e6;
+    --secondary: #14243d;
+}
+
+/* Main content */
+.content-wrapper {
+    background: #f5f7fb;
+}
+
+/* Sidebar */
+.main-sidebar {
+    background: #14243d !important;
+}
+
+.brand-link {
+    background: #101d35 !important;
+    border-bottom: 1px solid rgba(255,255,255,.08) !important;
+}
+
+.brand-link .brand-text {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+/* Sidebar links */
+.nav-sidebar .nav-link {
+    color: #b9c9dd !important;
+    border-radius: 7px;
+    margin: 3px 8px;
+}
+
+.nav-sidebar .nav-link:hover {
+    background: rgba(37,134,230,.15) !important;
+    color: #ffffff !important;
+}
+
+.nav-sidebar .nav-link.active {
+    background: #2586e6 !important;
+    color: #ffffff !important;
+}
+
+/* Top navigation */
+.main-header {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e8edf4 !important;
+}
+
+/* Dashboard cards */
+.small-box {
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow: 0 3px 15px rgba(20,36,61,.06);
+}
+
+/* Content cards */
+.card {
+    border: 1px solid #e9edf3 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 3px 15px rgba(20,36,61,.04);
+}
+
+.card-header {
+    background: #ffffff !important;
+}
+
+/* Buttons */
+.btn-primary {
+    background: #2586e6 !important;
+    border-color: #2586e6 !important;
+    border-radius: 7px !important;
+}
+
+/* Tables */
+.table thead th {
+    background: #f5f7fb;
+    color: #344158;
+    font-weight: 650;
+}

@@ -75,11 +75,11 @@ JAZZMIN_UI_TWEAKS = {
     "actions_sticky_top": True
 }
 JAZZMIN_SETTINGS = {
-    "site_title": "Research Hub",
-    "site_header": "Research Hub",
-    "site_brand": "Research Hub",
-    "welcome_sign": "Welcome to Research Hub!",
-    "copyright": "Research Hub",
+    "site_title": "CollegeBox",
+    "site_header": "CollegeBox",
+    "site_brand": "CollegeBox",
+    "welcome_sign": "Welcome to CollegeBox!",
+    "copyright": "CollegeBox",
     "show_sidebar": True,
     "navigation_expanded": True,
     "site_logo": "../static/imagery/image.png",  # Place logo in static/images/
@@ -177,6 +177,9 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]
+
+
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
