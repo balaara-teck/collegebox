@@ -286,22 +286,6 @@ PAYSTACK_INITIALIZE_URL = "https://api.paystack.co/transaction/initialize"
 PAYSTACK_VERIFY_URL = "https://api.paystack.co/transaction/verify/"
 
 
-def has_purchased(user, item_type, item_id):
-    filters = {
-        "user": user,
-        "status": "PAID",
-    }
-
-    if item_type == "action_research":
-        filters["action_research_id"] = item_id
-    elif item_type == "lesson_plan":
-        filters["lesson_plan_id"] = item_id
-    else:
-        return False
-
-    return PurchaseModel.objects.filter(**filters).exists()
-
-
 @login_required
 def start_paystack_payment(request, item_type, item_id):
     # Select the correct model
@@ -685,7 +669,7 @@ def all_topics(request):
     for subject in subjects:
         grouped_files[subject] = ActionResearchModel.objects.filter(subject=subject).order_by('-date_uploaded')
 
-    return render(request, "pages\all_topics.html", {
+    return render(request, "pages/all_topics.html", {
         "grouped_files": grouped_files
     })
 

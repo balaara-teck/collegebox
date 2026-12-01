@@ -119,7 +119,7 @@ class ActionResearchModel(models.Model):
     price = models.DecimalField(
     max_digits=10,
     decimal_places=2,
-    default=10.00,
+    default=1.00,
     help_text="Enter the price in Ghana Cedis (GH₵)."
     )
 
@@ -194,7 +194,7 @@ class LessonPlanModel(models.Model):
     price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        default=2.00,
+        default=1.00,
         help_text="Enter the price in Ghana Cedis (GH₵)."
     )
     uploaded_by = models.CharField(
