@@ -1,84 +1,29 @@
 <!DOCTYPE html>
 {% load static %}
 <html lang="en">
-  <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2KX89K3WWR"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+  
+<head>
+    <!-- Basic Meta Tags -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-      gtag('config', 'G-2KX89K3WWR');
-    </script>
-      <!-- Basic Meta Tags -->
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Page Title -->
+    <title>
+        {% block title %}
+            {{ seo_title|default:"CollegeBox - Action Research for Teacher Trainees" }}
+        {% endblock %}
+    </title>
 
-      <!-- SEO Title & Description (Dynamic Ready) -->
-      <title>{% block title %}{{ seo_title|default:"CollegeBox - Action Research for Teacher Trainees" }}{% endblock %}</title>
-      <meta
-        name="description"
-        content="{{ seo_description|default:'CollegeBox publishes action research, educational resources, and insights for aspiring teacher trainees in Colleges of Education and universities.' }}"
-      />
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'imagery/favicon.ico' %}" />
 
-      <!-- Google Site Verification -->
-      <meta name="google-site-verification" content="hks5acJoOP43g1o2xCZS-88yNqt4lsMybldJBQtrDtA" />
+    <!-- Styles & Fonts -->
+    <link rel="stylesheet" href="{% static 'styles/home.css' %}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
 
-      <!-- Keywords -->
-      <meta
-        name="keywords"
-        content="CollegeBox, action research, teacher trainees, education research, colleges of education, teacher training, Ghana education, university research"
-      />
-
-      <!-- Author & Robots -->
-      <meta name="author" content="CollegeBox Team" />
-      <meta name="robots" content="index, follow" />
-
-      <!-- Canonical URL -->
-      <link rel="canonical" href="https://ar4tts.pythonanywhere.com/" />
-
-      <!-- Open Graph (Facebook, LinkedIn, etc.) -->
-      <meta property="og:title" content="{{ seo_title|default:'CollegeBox - Action Research for Teacher Trainees' }}" />
-      <meta property="og:description" content="{{ seo_description|default:'Explore insightful action research and educational resources tailored for teacher trainees.' }}" />
-      <meta property="og:image" content="{% static 'imagery/collegebox-preview.png' %}" />
-      <meta property="og:url" content="{{ seo_url|default:request.build_absolute_uri }}" />
-      <meta property="og:type" content="website" />
-
-      <!-- Twitter Card -->
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content="{{ seo_title|default:'CollegeBox - Action Research for Teacher Trainees' }}" />
-      <meta name="twitter:description" content="{{ seo_description|default:'A blog for aspiring teachers, sharing valuable research and training resources.' }}" />
-      <meta name="twitter:image" content="{% static 'imagery/collegebox-preview.png' %}" />
-
-      <!-- Structured Data (helps Google understand your blog) -->
-      <script type="application/ld+json">
-        {
-          "@context": "https://schema.org",
-          "@type": "Blog",
-          "name": "CollegeBox",
-          "url": "https://ar4tts.pythonanywhere.com/",
-          "description": "A blog platform for action research and educational insights for teacher trainees.",
-          "publisher": {
-            "@type": "Organization",
-            "name": "CollegeBox",
-            "logo": {
-              "@type": "ImageObject",
-              "url": "https://ar4tts.pythonanywhere.com/static/imagery/collegebox-preview.png"
-            }
-          }
-        }
-      </script>
-
-      <!-- Favicon -->
-      <link rel="icon" type="image/x-icon" href="{% static 'imagery/favicon.ico' %}" />
-
-      <!-- Styles & Fonts -->
-      <link rel="stylesheet" href="{% static 'styles/home.css' %}" />
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-      <script src="https://cdn.tailwindcss.com"></script>
-      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-  </head>
 
 
   <body
