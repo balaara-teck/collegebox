@@ -1,5 +1,82 @@
 from django.db import models
 from django.urls import reverse
+from django.conf import settings
+from django.core.exceptions import ValidationError
+
+
+class PurchaseModel(models.Model):
+
+    PAYMENT_STATUS = [
+        ('PENDING', 'Pending'),
+        ('PAID', 'Paid'),
+        ('FAILED', 'Failed'),
+    ]
+
+    # The user who purchased the document
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='purchases'
+    )
+
+    # The purchased Action Research document
+    action_research = models.ForeignKey(
+        'ActionResearchModel',
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True,
+        related_name='purchases'
+    )
+
+    # The purchased Lesson Plan
+    lesson_plan = models.ForeignKey(
+        'LessonPlanModel',
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True,
+        related_name='purchases'
+    )
+
+    # Price at the time of purchase
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    # Paystack transaction reference
+    reference = models.CharField(
+        max_length=100,
+        unique=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=PAYMENT_STATUS,
+        default='PENDING'
+    )
+
+    purchased_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    paid_at = models.DateTimeField(
+        blank=True,
+        null=True
+    )
+
+    def clean(self):
+        super().clean()
+
+        # A purchase must contain exactly one item
+        if bool(self.action_research_id) == bool(self.lesson_plan_id):
+            raise ValidationError(
+                "A purchase must contain exactly one item."
+            )
+
+    def __str__(self):
+        item = self.action_research or self.lesson_plan
+
+        return f"{self.user} - {item} - {self.status}"
 
 
 SUBJECT_CHOICES = [
@@ -37,6 +114,13 @@ class ActionResearchModel(models.Model):
         upload_to='uploads/',
         blank=True,
         null=True
+    )
+
+    price = models.DecimalField(
+    max_digits=10,
+    decimal_places=2,
+    default=10.00,
+    help_text="Enter the price in Ghana Cedis (GH₵)."
     )
 
     chapter = models.CharField(
@@ -107,6 +191,12 @@ class LessonPlanModel(models.Model):
         upload_to='lesson_plans/'
     )
 
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=2.00,
+        help_text="Enter the price in Ghana Cedis (GH₵)."
+    )
     uploaded_by = models.CharField(
             max_length=200,
             blank=True,

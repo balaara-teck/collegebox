@@ -12,14 +12,40 @@ sitemaps = {
 
 urlpatterns = [
 
+    # User Store
+    path('my-store/', views.my_store, name='my_store'),
+
+    # Home and document listings
     path("", views.home, name="home"),
     path("all_lesson_plan", views.all_lesson_plan, name="all_lesson_plan"),
     path("all_action_research", views.all_action_research, name="all_action_research"),
+
+    # Document viewing
     path(
-        "view_or_download_any_file/<str:status>/<str:pk>",
+        "view_or_download_any_file/<str:status>/<int:pk>/",
         views.view_or_download_any_file,
         name="view_or_download_any_file"
     ),
+
+    # Paystack purchases
+    path(
+        "buy/action-research/<int:pk>/",
+        views.buy_action_research,
+        name="buy_action_research"
+    ),
+
+    path(
+        "buy/lesson-plan/<int:pk>/",
+        views.buy_lesson_plan,
+        name="buy_lesson_plan"
+    ),
+    path(
+        "paystack/callback/",
+        views.paystack_callback,
+        name="paystack_callback"
+    ),
+
+    # Other pages
     path("pricing/", views.Pricing, name="pricing"),
     path("contact/", views.contact_view, name="contact"),
     path("donate/", views.donate_view, name="donate"),
@@ -29,14 +55,18 @@ urlpatterns = [
     path("search/<str:category>", views.search_files, name="search_files"),
     path("all_topics/", views.all_topics, name="all_topics"),
     path("load-more/", views.load_more_files, name="load_more_files"),
+
+    # Sitemap
     path(
         "sitemap.xml",
         sitemap,
         {'sitemaps': sitemaps},
         name='django.contrib.sitemaps.views.sitemap'
     ),
+
+    # Other file pages
     path("files/<int:pk>/", views.File_detail, name="file_detail"),
-    path("uniquesubject/<str:field>/",views.field_topics, name="field_topic")
+    path("uniquesubject/<str:field>/", views.field_topics, name="field_topic"),
 ]
 
 urlpatterns += [

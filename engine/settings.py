@@ -1,20 +1,23 @@
 
 from pathlib import Path
-
 import os
+from dotenv import load_dotenv
+
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+load_dotenv(BASE_DIR / '.env')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
+SECRET_KEY = os.getenv('SECRET_KEY')
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+ALLOWED_HOSTS = [os.getenv('ALLOWED_HOSTS')]
 
-SECRET_KEY = "django-insecure-5brf9=7-xcl7no1$1i0lmzpiz#^w8^5m46!ar!%byanr&&o_(g"
-DEBUG=True
-
-
-ALLOWED_HOSTS = ["*"]
+# Paystack API Keys
+PAYSTACK_PUBLIC_KEY = os.getenv('PAYSTACK_PUBLIC_KEY')
+PAYSTACK_SECRET_KEY = os.getenv('PAYSTACK_SECRET_KEY')
 
 
 # Application definition

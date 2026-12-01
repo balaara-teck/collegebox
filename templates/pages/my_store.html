@@ -1,0 +1,87 @@
+
+{% extends "pages/home.html" %}
+{% load static %}
+
+{% block title %}My Store{% endblock %}
+
+{% block content %}
+
+<div class="max-w-6xl mx-auto p-4">
+
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+        My Store
+    </h1>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        {% for purchase in purchases %}
+
+            <div class="bg-gray-200 dark:bg-gray-800 rounded-xl shadow-md p-4">
+
+                {% if purchase.action_research %}
+
+                    <h2 class="font-bold text-lg dark:text-white">
+                        {{ purchase.action_research.topic }}
+                    </h2>
+
+                    <p class="text-sm text-gray-600 dark:text-gray-300">
+                        {{ purchase.action_research.subject }}
+                    </p>
+
+                    <a href="{% url 'view_or_download_any_file' 'action_research' purchase.action_research.pk %}"
+                       class="inline-block mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+                        View Document
+                    </a>
+
+                {% elif purchase.lesson_plan %}
+
+                    <h2 class="font-bold text-lg dark:text-white">
+                        {{ purchase.lesson_plan.indicator }}
+                    </h2>
+
+                    <p class="text-sm text-gray-600 dark:text-gray-300">
+                        {{ purchase.lesson_plan.subject }}
+                    </p>
+
+                    <a href="{% url 'view_or_download_any_file' 'lesson_plan' purchase.lesson_plan.pk %}"
+                       class="inline-block mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+                        View Lesson Plan
+                    </a>
+
+                {% endif %}
+
+                <div class="border-t border-gray-300 dark:border-gray-600 mt-4 pt-3">
+
+                    <p class="font-bold text-green-700 dark:text-green-400">
+                        GH₵{{ purchase.amount|floatformat:2 }}
+                    </p>
+
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Purchased: {{ purchase.paid_at|date:"M d, Y" }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <div class="col-span-full text-center py-12">
+
+                <h2 class="text-lg font-semibold text-gray-700 dark:text-white">
+                    Your store is empty
+                </h2>
+
+                <p class="text-sm text-gray-500 dark:text-gray-300 mt-2">
+                    Documents you purchase will appear here.
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

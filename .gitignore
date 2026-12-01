@@ -8,6 +8,7 @@ __pycache__/
 venv/
 env/
 v/
+.env
 # Django-specific files
 *.sqlite3
 db.sqlite3
