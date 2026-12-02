@@ -9,9 +9,6 @@
 
   {% if uploaded_files %}
     {% for file in uploaded_files %}
-
-      {% if file.chapter != "Complete" and file.file %}
-
       <!-- Research Card -->
       <div class="research-card bg-gray-200 dark:bg-gray-20 rounded-xl overflow-hidden mb-1">
 
@@ -74,8 +71,6 @@
 
         </div>
       </div>
-
-      {% endif %}
 
       <!-- Inject Trending Topics After Every 5 Cards -->
       {% if show_topics and forloop.counter|divisibleby:5 %}
