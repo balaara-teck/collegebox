@@ -44,6 +44,11 @@ urlpatterns = [
         views.paystack_callback,
         name="paystack_callback"
     ),
+    path(
+    "complete-profile/",
+    views.complete_profile,
+    name="complete_profile"
+),
 
     # Other pages
     path("pricing/", views.Pricing, name="pricing"),

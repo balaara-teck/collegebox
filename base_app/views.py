@@ -22,26 +22,37 @@ from django.utils import timezone
 
 from .models import ActionResearchModel, LessonPlanModel, PurchaseModel
 from .decorators import authentication_required
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.contrib import messages
+from django.shortcuts import render, redirect
+
+from .forms import CompleteProfileForm
 
 
+@login_required
+@require_POST
+def complete_profile(request):
 
-def has_purchased(user, item_type, item_id):
-    filters = {
-        'user': user,
-        'status': 'PAID',
-    }
+    form = CompleteProfileForm(request.POST)
 
-    if item_type == 'action_research':
-        filters['action_research_id'] = item_id
+    if form.is_valid():
 
-    elif item_type == 'lesson_plan':
-        filters['lesson_plan_id'] = item_id
+        request.user.first_name = form.cleaned_data["first_name"]
+        request.user.last_name = form.cleaned_data["last_name"]
 
-    else:
-        return False
+        request.user.save(update_fields=["first_name", "last_name"])
 
-    return PurchaseModel.objects.filter(**filters).exists()
+        messages.success(request, "Your profile details have been saved.")
 
+        # If the user has no email, use Django Allauth's email management.
+        if not request.user.email:
+            return redirect("account_email")
+
+        return redirect("home")
+
+    messages.error(request, "Please enter your first name and last name.")
+    return redirect("home")
 
 @login_required
 def my_store(request):
@@ -248,9 +259,7 @@ def start_paystack_payment(request, item_type, item_id):
     # Select the correct model
     if item_type == "action_research":
         model = ActionResearchModel
-        print("is action research")
     elif item_type == "lesson_plan":
-        print("is lesson plan")
         model = LessonPlanModel
     else:
         messages.error(request, "Invalid purchase.")
@@ -266,7 +275,7 @@ def start_paystack_payment(request, item_type, item_id):
             status=item_type,
             pk=item.pk
         )
-    print("Has bought")
+       
 
     # Free items do not require payment
     if item.price <= Decimal("0.00"):
@@ -279,6 +288,7 @@ def start_paystack_payment(request, item_type, item_id):
     # Paystack requires a customer email
     email = request.user.email
     if not email:
+        print("system error has email")
         messages.error(
             request,
             "Please add an email address to your account before purchasing."
@@ -366,7 +376,7 @@ def start_paystack_payment(request, item_type, item_id):
             request,
             "Paystack returned an unexpected response."
         )
-    
+    print("system error has last")
     return redirect("my_store")
 
 
