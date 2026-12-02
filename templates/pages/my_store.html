@@ -2,77 +2,217 @@
 {% extends "pages/home.html" %}
 {% load static %}
 
-{% block title %}My Store{% endblock %}
+{% block title %}CollegeBox | My Store{% endblock %}
 
 {% block content %}
 
-<div class="max-w-6xl mx-auto p-4">
+<div class="max-w-6xl mx-auto p-4 sm:p-6">
 
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-        My Store
-    </h1>
+    <!-- Page Heading -->
+    <div class="mb-6">
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+            My Store
+        </h1>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Access all the documents you have purchased.
+        </p>
+    </div>
+
+    <!-- Purchased Documents -->
+    
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
 
         {% for purchase in purchases %}
 
-            <div class="bg-gray-200 dark:bg-gray-800 rounded-xl shadow-md p-4">
+            <!-- Purchase Card -->
+            <div class="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 rounded-xl shadow-sm hover:shadow-md transition duration-200 overflow-hidden">
 
                 {% if purchase.action_research %}
 
-                    <h2 class="font-bold text-lg dark:text-white">
-                        {{ purchase.action_research.topic }}
-                    </h2>
+                    <!-- Action Research Card -->
 
-                    <p class="text-sm text-gray-600 dark:text-gray-300">
-                        {{ purchase.action_research.subject }}
-                    </p>
+                    <div class="research-card bg-gray-100 dark:bg-gray-700 overflow-hidden">
 
-                    <a href="{% url 'view_or_download_any_file' 'action_research' purchase.action_research.pk %}"
-                       class="inline-block mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
-                        View Document
-                    </a>
+                        <!-- Card Header -->
+                        <div class="min-h-10 sm:min-h-12 bg-gradient-to-r from-gray-100 via-gray-300 to-gray-100 dark:from-gray-700 dark:via-gray-600 dark:to-gray-700 text-green-700 dark:text-green-300 flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm font-semibold">
+
+                            <span>
+                                ID-{{ purchase.action_research.id }}
+                            </span>
+
+                            <span class="text-right">
+                                Chapter: {{ purchase.action_research.chapter }}
+                            </span>
+
+                        </div>
+
+                        <div class="p-4">
+
+                            <!-- Subject -->
+                            <h2 class="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2">
+                                {{ purchase.action_research.subject }}
+                            </h2>
+
+                            <!-- Research Topic -->
+                            <p class="text-gray-600 dark:text-gray-300 text-sm mb-4">
+                                <a class="read_more hover:text-blue-600 dark:hover:text-blue-400 transition"
+                                   href="{% url 'view_or_download_any_file' 'action_research' purchase.action_research.pk %}">
+                                    {{ purchase.action_research.topic }}
+                                </a>
+                            </p>
+
+                            <!-- Researcher and Date -->
+                            <div class="flex flex-wrap items-center gap-2 mb-4">
+
+                                <span class="researcher-badge inline-block px-3 py-1 text-xs font-medium rounded-full">
+                                    Researched By:
+                                    {{ purchase.action_research.researcher|default:"Unknown" }}
+                                </span>
+
+                                <span class="date-badge inline-block px-3 py-1 text-xs font-medium rounded-full">
+                                    Posted:
+                                    {{ purchase.action_research.date_uploaded|date:"M d, Y" }}
+                                </span>
+
+                            </div>
+
+                            <!-- Purchase Details -->
+                            <div class="border-t border-gray-300 dark:border-gray-600 pt-3">
+
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                                    Purchase Amount
+                                </p>
+
+                                <p class="text-lg font-bold text-green-700 dark:text-green-400">
+                                    GH₵{{ purchase.amount|floatformat:2 }}
+                                </p>
+
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Purchased:
+                                    {{ purchase.paid_at|date:"M d, Y" }}
+                                </p>
+
+                            </div>
+
+                            <!-- View Button -->
+                            <a href="{% url 'view_or_download_any_file' 'action_research' purchase.action_research.pk %}"
+                               class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm transition duration-200">
+
+                                <i class="fas fa-file-pdf"></i>
+                                View Research File
+
+                            </a>
+
+                        </div>
+
+                    </div>
 
                 {% elif purchase.lesson_plan %}
 
-                    <h2 class="font-bold text-lg dark:text-white">
-                        {{ purchase.lesson_plan.indicator }}
-                    </h2>
+                    <!-- Lesson Plan Card -->
 
-                    <p class="text-sm text-gray-600 dark:text-gray-300">
-                        {{ purchase.lesson_plan.subject }}
-                    </p>
+                    <div class="research-card bg-gray-100 dark:bg-gray-700 overflow-hidden">
 
-                    <a href="{% url 'view_or_download_any_file' 'lesson_plan' purchase.lesson_plan.pk %}"
-                       class="inline-block mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
-                        View Lesson Plan
-                    </a>
+                        <!-- Card Header -->
+                        <div class="min-h-10 sm:min-h-12 bg-gradient-to-r from-gray-100 via-gray-300 to-gray-100 dark:from-gray-700 dark:via-gray-600 dark:to-gray-700 text-green-700 dark:text-green-300 flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm font-semibold">
+
+                            <span class="truncate">
+                                {{ purchase.lesson_plan.strand }}
+                            </span>
+
+                            <span class="shrink-0">
+                                Week: {{ purchase.lesson_plan.week }}
+                            </span>
+
+                        </div>
+
+                        <div class="p-4">
+
+                            <!-- Subject -->
+                            <h2 class="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2">
+                                {{ purchase.lesson_plan.subject }}
+                            </h2>
+
+                            <!-- Indicator -->
+                            <p class="text-green-600 dark:text-green-300 text-sm mb-4">
+                                Indicator:
+
+                                <a class="read_more text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition"
+                                   href="{% url 'view_or_download_any_file' 'lesson_plan' purchase.lesson_plan.pk %}">
+                                    {{ purchase.lesson_plan.indicator }}
+                                </a>
+                            </p>
+
+                            <!-- Class and Sub-strand -->
+                            <div class="flex flex-wrap items-center gap-2 mb-4">
+
+                                <span class="researcher-badge inline-block px-3 py-1 text-xs font-medium rounded-full">
+                                    Class:
+                                    {{ purchase.lesson_plan.class_level }}
+                                </span>
+
+                                <span class="date-badge inline-block px-3 py-1 text-xs font-medium rounded-full">
+                                    Sub-strand:
+                                    {{ purchase.lesson_plan.sub_strand }}
+                                </span>
+
+                            </div>
+
+                            <!-- Term -->
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                                Term: {{ purchase.lesson_plan.term }}
+                            </div>
+
+                            <!-- Purchase Details -->
+                            <div class="border-t border-gray-300 dark:border-gray-600 pt-3">
+
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                                    Purchase Amount
+                                </p>
+
+                                <p class="text-lg font-bold text-green-700 dark:text-green-400">
+                                    GH₵{{ purchase.amount|floatformat:2 }}
+                                </p>
+
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Purchased:
+                                    {{ purchase.paid_at|date:"M d, Y" }}
+                                </p>
+
+                            </div>
+
+                            <!-- View Button -->
+                            <a href="{% url 'view_or_download_any_file' 'lesson_plan' purchase.lesson_plan.pk %}"
+                               class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm transition duration-200">
+
+                                <i class="fas fa-file-pdf"></i>
+                                View Lesson Plan
+
+                            </a>
+
+                        </div>
+
+                    </div>
 
                 {% endif %}
-
-                <div class="border-t border-gray-300 dark:border-gray-600 mt-4 pt-3">
-
-                    <p class="font-bold text-green-700 dark:text-green-400">
-                        GH₵{{ purchase.amount|floatformat:2 }}
-                    </p>
-
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Purchased: {{ purchase.paid_at|date:"M d, Y" }}
-                    </p>
-
-                </div>
 
             </div>
 
         {% empty %}
 
-            <div class="col-span-full text-center py-12">
+            <!-- Empty Store -->
+            <div class="col-span-full text-center py-12 px-4 border border-dashed border-gray-300 dark:border-gray-700 rounded-xl">
+
+                <div class="mb-4">
+                    <i class="fas fa-shopping-bag text-4xl text-gray-400 dark:text-gray-500"></i>
+                </div>
 
                 <h2 class="text-lg font-semibold text-gray-700 dark:text-white">
                     Your store is empty
                 </h2>
 
-                <p class="text-sm text-gray-500 dark:text-gray-300 mt-2">
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
                     Documents you purchase will appear here.
                 </p>
 

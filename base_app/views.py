@@ -1,42 +1,27 @@
-from django.shortcuts import render,redirect,get_object_or_404
-from .models import ActionResearchModel,LessonPlanModel
-from django.http import FileResponse
 import os
 import random
-from django.shortcuts import render, redirect
-from django.contrib import messages
-from django.http import HttpResponse
-from django.http import HttpResponse
-from django.db.models import Q  
-from django.http import JsonResponse
-from django.core import serializers 
-from django.contrib.auth.decorators import login_required
-from .decorators import authentication_required
-from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import get_user_model
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import get_user_model
-from django.db.models import Count
-from django.conf import settings
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from .models import PurchaseModel
 import mimetypes
-from django.shortcuts import get_object_or_404, redirect
-from django.http import FileResponse
-from django.contrib.auth.views import redirect_to_login
 import uuid
 import requests
 
 from decimal import Decimal
+
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
+from django.core import serializers
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect
+from django.db.models import Q, Count
+from django.http import FileResponse, HttpResponse, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+
+from .models import ActionResearchModel, LessonPlanModel, PurchaseModel
+from .decorators import authentication_required
 
 
 
@@ -76,10 +61,6 @@ def my_store(request):
             'purchases': purchases
         }
     )
-
-def payment_view(request):
-    public_key = settings.PAYSTACK_PUBLIC_KEY
-    secret_key = settings.PAYSTACK_SECRET_KEY
 
 @staff_member_required
 def dashboard(request):
@@ -142,33 +123,9 @@ def dashboard(request):
 def home(request):
      return render(request, "pages/index.html")
         
-
-def upload_lesson_plan(request):
-    if request.method == 'POST':
-        lesson_plan = LessonPlan(
-            title=request.POST.get('title'),
-            subject=request.POST.get('subject'),
-            class_level=request.POST.get('class_level'),
-            term=request.POST.get('term'),
-            week=request.POST.get('week'),
-            strand=request.POST.get('strand'),
-            sub_strand=request.POST.get('sub_strand'),
-            topic=request.POST.get('topic'),
-            duration=request.POST.get('duration'),
-            lesson_plan_file=request.FILES.get('lesson_plan_file'),
-        )
-
-        lesson_plan.save()
-
-        return redirect('lesson_plan_list')
-
-    return render(
-        request,
-        'lesson_plans/upload_lesson_plan.html'
-    )
  
 def custom_404_view(request, exception=None):
-    return render(request, 'pages/404.html', status=404)
+    return render(request, '404.html', status=404)
 
 handler404 = custom_404_view
 
