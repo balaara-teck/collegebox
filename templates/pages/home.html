@@ -714,5 +714,65 @@
       }
     </script>
 
+    <!-- =========================================
+     SERVICES
+    ========================================= -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const carousel = document.getElementById("services-carousel");
+
+        if (!carousel) return;
+
+        const cards = carousel.children;
+
+        if (cards.length === 0) return;
+
+        let currentIndex = 0;
+        let direction = "left";
+
+        // Show the first card
+        cards[currentIndex].classList.add("active");
+
+        function showNextCard() {
+
+            // Remove current card
+            cards[currentIndex].classList.remove("active");
+
+            // Move to next card
+            currentIndex++;
+
+            // Restart from the beginning
+            if (currentIndex >= cards.length) {
+                currentIndex = 0;
+            }
+
+            // Alternate direction
+            direction = direction === "left" ? "right" : "left";
+
+            // Add animation
+            cards[currentIndex].classList.add("active");
+            cards[currentIndex].classList.add(
+                direction === "left"
+                    ? "slide-left"
+                    : "slide-right"
+            );
+
+            // Remove animation class after animation
+            setTimeout(function () {
+                cards[currentIndex].classList.remove(
+                    direction === "left"
+                        ? "slide-left"
+                        : "slide-right"
+                );
+            }, 800);
+        }
+
+        // Change card every 16 seconds
+        setInterval(showNextCard, 4000);
+
+    });
+    </script>
+
   </body>
 </html>

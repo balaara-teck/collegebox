@@ -24,15 +24,66 @@
             </div>
 
             <!-- Main heading -->
-            <!-- Adjusted mobile text size: text-3xl, added default text-gray-900 -->
+            <!-- Adjusted mobile text size: text-3xl, added default text-gray-900
+              -->
             <h1 class="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight dark:text-white leading-tight">
-                Education Resources
-                <br class="hidden sm:block">
-                <span class="text-blue-600 dark:text-blue-400">
-                    Made Easier
-                </span>
-            </h1>
+    <span id="typing-text"></span>
+    <span class="block text-blue-600 dark:text-blue-400">
+        <span id="typing-highlight"></span><span class="typing-cursor" id="typing-cursor">|</span>
+    </span>
+</h1>
 
+<style>
+    .typing-cursor {
+        display: inline-block;
+        color: #2563eb;
+        animation: blink 0.7s infinite;
+        font-weight: 400;
+    }
+
+    @keyframes blink {
+        50% {
+            opacity: 0;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const firstText = "Education Resources";
+    const secondText = "Made Easier";
+
+    const firstElement = document.getElementById("typing-text");
+    const secondElement = document.getElementById("typing-highlight");
+    const cursor = document.getElementById("typing-cursor");
+
+    let firstIndex = 0;
+    let secondIndex = 0;
+
+    function typeFirst() {
+        if (firstIndex < firstText.length) {
+            firstElement.textContent += firstText.charAt(firstIndex++);
+            setTimeout(typeFirst, 90);
+        } else {
+            setTimeout(typeSecond, 400);
+        }
+    }
+
+    function typeSecond() {
+        if (secondIndex < secondText.length) {
+            secondElement.textContent += secondText.charAt(secondIndex++);
+            setTimeout(typeSecond, 100);
+        } else {
+            // Stop blinking and permanently hide the cursor
+            cursor.style.animation = "none";
+            cursor.style.display = "none";
+            cursor.textContent = "";
+        }
+    }
+
+    typeFirst();
+});
+</script>
             <!-- Description -->
             <!-- Adjusted mobile margin (mt-4) and text size (text-sm) -->
             <p class="mt-4 sm:mt-6 max-w-2xl mx-auto text-sm sm:text-lg  dark:text-gray-300 leading-relaxed">
@@ -51,10 +102,12 @@
                 </a>
 
                 <a href="{% url 'all_lesson_plan' %}"
-                   class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-lg transition">
-                   Lesson Plans
-                    <i class="fas fa-arrow-right ml-2"></i>
+                    class="animated-border-btn w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600  dark:text-gray-200 font-semibold rounded-lg transition">
+
+                    Lesson Plans
+                <i class="fas fa-arrow-right ml-2"></i>
                 </a>
+                
             </div>
 
         </div>
@@ -63,125 +116,7 @@
 
 <hr class="border-blue-700">
 
-<!-- =========================================
-     SERVICES
-========================================= -->
 
-<style>
-
-@media (max-width: 639px) {
-
-    #services-carousel {
-        display: block;
-        position: relative;
-        overflow: hidden;
-        min-height: 300px;
-    }
-
-    #services-carousel > div {
-        display: none;
-        width: 100%;
-        animation-duration: 0.8s;
-        animation-timing-function: ease-in-out;
-        animation-fill-mode: both;
-    }
-
-    #services-carousel > div.active {
-        display: block;
-    }
-
-    /* Slide from right to left */
-    #services-carousel > div.slide-left {
-        animation-name: serviceSlideLeft;
-    }
-
-    /* Slide from left to right */
-    #services-carousel > div.slide-right {
-        animation-name: serviceSlideRight;
-    }
-
-    @keyframes serviceSlideLeft {
-        from {
-            opacity: 0;
-            transform: translateX(100%);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    @keyframes serviceSlideRight {
-        from {
-            opacity: 0;
-            transform: translateX(-100%);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-}
-</style>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const carousel = document.getElementById("services-carousel");
-
-    if (!carousel) return;
-
-    const cards = carousel.children;
-
-    if (cards.length === 0) return;
-
-    let currentIndex = 0;
-    let direction = "left";
-
-    // Show the first card
-    cards[currentIndex].classList.add("active");
-
-    function showNextCard() {
-
-        // Remove current card
-        cards[currentIndex].classList.remove("active");
-
-        // Move to next card
-        currentIndex++;
-
-        // Restart from the beginning
-        if (currentIndex >= cards.length) {
-            currentIndex = 0;
-        }
-
-        // Alternate direction
-        direction = direction === "left" ? "right" : "left";
-
-        // Add animation
-        cards[currentIndex].classList.add("active");
-        cards[currentIndex].classList.add(
-            direction === "left"
-                ? "slide-left"
-                : "slide-right"
-        );
-
-        // Remove animation class after animation
-        setTimeout(function () {
-            cards[currentIndex].classList.remove(
-                direction === "left"
-                    ? "slide-left"
-                    : "slide-right"
-            );
-        }, 800);
-    }
-
-    // Change card every 16 seconds
-    setInterval(showNextCard, 4000);
-
-});
-</script>
 
 <section id="services" class="py-14 sm:py-16">
 

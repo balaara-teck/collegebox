@@ -410,3 +410,107 @@ body.dark section.pricing-page .dark\:text-gray-300 {
   color: #d1d5db !important;
 }
 
+/* pages/index.htm */
+
+/* lesson plan access button */
+
+   .animated-border-btn {
+    position: relative;
+    z-index: 1;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#f3f4f6, #f3f4f6) padding-box,
+        conic-gradient(
+            from var(--angle),
+            #3b82f6,
+            #8b5cf6,
+            #06b6d4,
+            #22c55e,
+            #3b82f6
+        ) border-box;
+    animation: rotate-border 4s linear infinite;
+}
+
+  .dark .animated-border-btn {
+    background:
+        linear-gradient(#374151, #374151) padding-box,
+        conic-gradient(
+            from var(--angle),
+            #60a5fa,
+            #a78bfa,
+            #22d3ee,
+            #4ade80,
+            #60a5fa
+        ) border-box;
+}
+
+  @property --angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+  }
+
+  @keyframes rotate-border {
+      to {
+          --angle: 360deg;
+      }
+  }
+  
+    /* service styles */
+
+      @media (max-width: 639px) {
+
+          #services-carousel {
+              display: block;
+              position: relative;
+              overflow: hidden;
+              min-height: 300px;
+          }
+
+          #services-carousel > div {
+              display: none;
+              width: 100%;
+              animation-duration: 0.8s;
+              animation-timing-function: ease-in-out;
+              animation-fill-mode: both;
+          }
+
+          #services-carousel > div.active {
+              display: block;
+          }
+
+          /* Slide from right to left */
+          #services-carousel > div.slide-left {
+              animation-name: serviceSlideLeft;
+          }
+
+          /* Slide from left to right */
+          #services-carousel > div.slide-right {
+              animation-name: serviceSlideRight;
+          }
+
+          @keyframes serviceSlideLeft {
+              from {
+                  opacity: 0;
+                  transform: translateX(100%);
+              }
+
+              to {
+                  opacity: 1;
+                  transform: translateX(0);
+              }
+          }
+
+          @keyframes serviceSlideRight {
+              from {
+                  opacity: 0;
+                  transform: translateX(-100%);
+              }
+
+              to {
+                  opacity: 1;
+                  transform: translateX(0);
+              }
+          }
+
+      }
