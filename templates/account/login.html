@@ -51,13 +51,7 @@
                 </div>
             {% endif %}
 
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="mb-5 p-4 rounded-lg bg-blue-50 border border-blue-200 text-red-700 text-sm">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endif %}
+           
 
             <!-- Login Form -->
             <form method="POST" action="{% url 'account_login' %}" class="space-y-5">
