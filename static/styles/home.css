@@ -215,118 +215,118 @@ body {
 /* ==========================
    Dark Mode
 ========================== */
-body.dark {
+html.dark body {
   background-color: #0f172a;
   color: #e2e8f0;
 }
 
-body.dark nav,
-body.dark .contact-form,
-body.dark .contact-info,
-body.dark .donation-section,
-body.dark #sidebar {
+html.dark body nav,
+html.dark body .contact-form,
+html.dark body .contact-info,
+html.dark body .donation-section,
+html.dark body #sidebar {
   background-color: #1e293b;
   border-color: #374151;
 }
 
-body.dark nav a,
-body.dark .sidebar-link,
-body.dark .contact-info li,
-body.dark .contact-section p,
-body.dark .donation-description,
-body.dark .form-label,
-body.dark .form-radio-label,
-body.dark .read_more,
-body.dark .form-input {
+html.dark body nav a,
+html.dark body .sidebar-link,
+html.dark body .contact-info li,
+html.dark body .contact-section p,
+html.dark body .donation-description,
+html.dark body .form-label,
+html.dark body .form-radio-label,
+html.dark body .read_more,
+html.dark body .form-input {
   color: #d1d5db;
 }
 
-body.dark nav a:hover,
-body.dark a:hover {
+html.dark body nav a:hover,
+html.dark body a:hover {
   color: #93c5fd;
 }
 
-body.dark .sidebar-link:hover {
+html.dark body .sidebar-link:hover {
   background-color: #334155;
   color: #93c5fd;
 }
 
-body.dark h2,
-body.dark .contact-section h2,
-body.dark .donation-title {
+html.dark body h2,
+html.dark body .contact-section h2,
+html.dark body .donation-title {
   background-color: #1e293b;
   color: #f9fafb;
 }
 
-body.dark input[type="text"],
-body.dark .donation-section input,
-body.dark .contact-section textarea,
-body.dark .contact-section input[type="email"] {
+html.dark body input[type="text"],
+html.dark body .donation-section input,
+html.dark body .contact-section textarea,
+html.dark body .contact-section input[type="email"] {
   background-color: #1e293b;
   border-color: #4b5563;
   color: #e2e8f0;
 }
 
-body.dark input[type="text"]::placeholder {
+html.dark body input[type="text"]::placeholder {
   color: #6b7280;
 }
 
-body.dark button[type="submit"] {
+html.dark body button[type="submit"] {
   background-color: #3b82f6;
   color: #ffffff;
 }
 
-body.dark button[type="submit"]:hover {
+html.dark body button[type="submit"]:hover {
   background-color: #1d4ed8;
 }
 
-body.dark #theme-toggle {
+html.dark body #theme-toggle {
   background-color: #1e293b;
   color: #e2e8f0;
 }
 
-body.dark .floating-btn {
+html.dark body .floating-btn {
   background-color: #10b981;
   color: #ffffff;
   border: none;
 }
 
-body.dark .floating-btn:hover {
+html.dark body .floating-btn:hover {
   background-color: #059669;
 }
 
-body.dark .research-card {
+html.dark body .research-card {
   background-color: #1e293b;
   border: 1px solid #374151;
 }
 
-body.dark .read_more:hover {
+html.dark body .read_more:hover {
   color: #93c5fd;
 }
 
-body.dark .whatsapp-share-btn {
+html.dark body .whatsapp-share-btn {
   background-color: #25d366;
 }
 
-body.dark .whatsapp-share-btn:hover {
+html.dark body .whatsapp-share-btn:hover {
   background-color: #20b058;
 }
 
-body.dark .chat-button {
+html.dark body .chat-button {
   background-color: #1e293b;
   color: #e2e8f0;
 }
 
-body.dark .chat-button:hover {
+html.dark body .chat-button:hover {
   background-color: #334155;
 }
 
-body.dark .researcher-badge {
+html.dark body .researcher-badge {
   color: #bfdbfe;
   background-color: #1e3a8a;
 }
 
-body.dark .date-badge {
+html.dark body .date-badge {
   color: #86efac;
   background-color: #065f46;
 }
@@ -334,79 +334,79 @@ body.dark .date-badge {
 /* ==========================
    Contact Section - Dark
 ========================== */
-body.dark .contact-section {
+html.dark body .contact-section {
   background-color: #0f172a;
 }
 
 /* ==========================
    About Project Section - Dark
 ========================== */
-body.dark section.about-project {
+html.dark body section.about-project {
   background-color: #0f172a;
   color: #e2e8f0;
 }
 
-body.dark section.about-project h2,
-body.dark section.about-project h3 {
+html.dark body section.about-project h2,
+html.dark body section.about-project h3 {
   color: #f9fafb;
 }
 
-body.dark section.about-project p,
-body.dark section.about-project li {
+html.dark body section.about-project p,
+html.dark body section.about-project li {
   color: #d1d5db;
 }
 
-body.dark section.about-project .bg-white {
+html.dark body section.about-project .bg-white {
   background-color: #1e293b;
 }
 
-body.dark section.about-project ul {
+html.dark body section.about-project ul {
   color: #d1d5db;
 }
 
-body.dark section.about-project a {
+html.dark body section.about-project a {
   color: #93c5fd;
 }
 
-body.dark section.about-project a:hover {
+html.dark body section.about-project a:hover {
   color: #3b82f6;
 }
 
 /* ==========================
    Pricing Page - Dark
 ========================== */
-body.dark section.pricing-page {
+html.dark body section.pricing-page {
   background-color: #0f172a;
   color: #e2e8f0;
 }
 
-body.dark section.pricing-page h1,
-body.dark section.pricing-page h2,
-body.dark section.pricing-page h3 {
+html.dark body section.pricing-page h1,
+html.dark body section.pricing-page h2,
+html.dark body section.pricing-page h3 {
   color: #f9fafb;
 }
 
-body.dark section.pricing-page p {
+html.dark body section.pricing-page p {
   color: #d1d5db;
 }
 
-body.dark section.pricing-page .bg-white {
+html.dark body section.pricing-page .bg-white {
   background-color: #1e293b;
 }
 
-body.dark section.pricing-page .text-gray-800 {
+html.dark body section.pricing-page .text-gray-800 {
   color: #e2e8f0 !important;
 }
 
-body.dark section.pricing-page .text-gray-600 {
+html.dark body section.pricing-page .text-gray-600 {
   color: #9ca3af !important;
 }
 
-body.dark section.pricing-page .dark\:text-white {
+html.dark body section.pricing-page .dark\:text-white {
   color: #f9fafb !important;
 }
 
-body.dark section.pricing-page .dark\:text-gray-300 {
+html.dark body section.pricing-page .dark\:text-gray-300 {
   color: #d1d5db !important;
 }
 
