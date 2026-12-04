@@ -38,72 +38,86 @@ function ChatOnWhatsApp() {
   }
 
 
+
 // Floating Share Button functionality
-  function getShareContent() {
-    const title = "Hello friend, I just discovered a platform called CollegeBox which is full of educational resources.\nYou can get lesson plans, vetted action research topics and samples for free.\nFor more info, contact admin at 0274216832 or visit "; // You can customize this
-    const url = window.location.href; // Dynamically gets the current page URL
-    return {
-      title: encodeURIComponent(title),
-      url: encodeURIComponent(url),
-    };
-  }
+
+function getShareContent() {
+    const title = "Hello friend, I just discovered a platform called CollegeBox which is full of educational resources.\nYou can get lesson plans, vetted action research topics and samples for free.\nFor more info, contact admin at 0274216832 or visit:";
+
+    // Dynamically get the current page URL
+    const url = window.location.href;
+
+    return { title, url };
+}
 
 // Function to share via SMS
-  function shareOnSMS() {
-    const { url, title } = getShareContent();
-    const smsUrl = `sms:?body=${decodeURIComponent(title)}${decodeURIComponent(
-      url
-    )}`;
-    window.location.href = smsUrl; 
-  }
+function shareOnSMS() {
+    const { title, url } = getShareContent();
+
+    const message = `${title}\n${url}`;
+
+    window.location.href = `sms:?body=${encodeURIComponent(message)}`;
+}
 
 // Function to share on Facebook
 function shareOnFacebook() {
-    const { url, title } = getShareContent();
-    const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${title}`;
+    const { title, url } = getShareContent();
+
+    const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(title)}`;
+
     window.open(shareUrl, '_blank');
 }
 
-// Function to share on Twitter
+// Function to share on Twitter / X
 function shareOnTwitter() {
-    const { url, title } = getShareContent();
-    const shareUrl = `https://twitter.com/intent/tweet?url=${url}&text=${title}`;
+    const { title, url } = getShareContent();
+
+    const shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
+
     window.open(shareUrl, '_blank');
 }
 
 // Function to share on WhatsApp
 function shareOnWhatsApp() {
-    const { url, title } = getShareContent();
-    const shareUrl = `https://api.whatsapp.com/send?text=${title}%0A%0A${url}`;
+    const { title, url } = getShareContent();
+
+    const message = `${title}\n\n${url}`;
+
+    const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+
     window.open(shareUrl, '_blank');
 }
 
 // Function to copy link to clipboard
 function copyLink() {
-    const { url, title } = getShareContent();
-    const textToCopy = `${decodeURIComponent(title)}\n${decodeURIComponent(url)}`;
-    
+    const { title, url } = getShareContent();
+
+    const textToCopy = `${title}\n\n${url}`;
+
     navigator.clipboard.writeText(textToCopy).then(() => {
         const copyBtn = document.getElementById('copyLinkBtnFloat');
+
+        if (!copyBtn) return;
+
         const originalText = copyBtn.innerHTML;
+
         copyBtn.innerHTML = '<i class="bi bi-check"></i> Copied!';
+
         setTimeout(() => {
             copyBtn.innerHTML = originalText;
         }, 2000);
+
     }).catch(err => {
         console.error('Failed to copy:', err);
         alert('Failed to copy link');
     });
 }
 
-  function toggleShareOptions() {
-      const shareOptions = document.getElementById('shareOptionsFloat');
-      shareOptions.classList.toggle('show');
-  }
+// Function to toggle share options
+function toggleShareOptions() {
+    const shareOptions = document.getElementById('shareOptionsFloat');
 
-    
-
- 
-
-
- 
+    if (shareOptions) {
+        shareOptions.classList.toggle('show');
+    }
+}
