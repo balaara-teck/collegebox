@@ -489,12 +489,20 @@ def buy_action_research(request, pk):
 def buy_lesson_plan(request, pk):
     return start_paystack_payment(request, "lesson_plan", pk)
 
-def personalize_pdf(pdf_bytes, customer_name, customer_email):
+
+def personalize_pdf(
+    pdf_bytes,
+    customer_name,
+    customer_email,
+    add_watermark=False
+):
     """
-    Personalize only the populated NAME: and EMAIL: fields
+    Personalize populated NAME: and EMAIL: fields
     on the first page of a PDF.
 
-    The original PDF bytes are never modified.
+    Optionally add a COLLEGEBOX watermark to every page.
+
+    The original uploaded PDF is never modified.
     """
 
     document = fitz.open(
@@ -548,14 +556,12 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
 
                 for field_name, pattern in patterns.items():
 
-                    # Replace only a populated, matching field.
                     if (
                         field_name not in found_fields
                         and pattern.fullmatch(line_text)
                     ):
                         rect = fitz.Rect(line["bbox"])
 
-                        # Preserve the original text baseline and size.
                         font_size = max(
                             span.get("size", 11)
                             for span in spans
@@ -563,7 +569,6 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
 
                         baseline = spans[0]["origin"][1]
 
-                        # Determine whether the original line was centered.
                         line_center = (rect.x0 + rect.x1) / 2
                         page_center = page.rect.width / 2
 
@@ -585,16 +590,11 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
 
                         break
 
-        # No matching fields: return the original PDF unchanged.
-        if not fields_to_replace:
-            return pdf_bytes
-
         # Remove the old text from the identified lines only.
         for field in fields_to_replace:
 
-            rect = field["rect"]
+            rect = fitz.Rect(field["rect"])
 
-            # A small margin prevents remnants of the old text.
             rect.x0 -= 1
             rect.y0 -= 1
             rect.x1 += 1
@@ -605,7 +605,6 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
                 fill=(1, 1, 1)
             )
 
-        # Apply redactions without removing images or graphics.
         page.apply_redactions(
             images=0,
             graphics=0
@@ -616,8 +615,6 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
 
             new_text = field["new_text"]
             font_size = field["font_size"]
-
-            # Times-Roman is a close match for the sample PDF.
             font_name = "tiro"
 
             text_width = fitz.get_text_length(
@@ -628,7 +625,6 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
 
             available_width = page.rect.width - 40
 
-            # Reduce font size if the new text is too wide.
             if text_width > available_width:
                 font_size *= available_width / text_width
 
@@ -653,7 +649,48 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
                 color=(0, 0, 0),
             )
 
-        # Return a new PDF in memory.
+        # Add COLLEGEBOX watermark to every research page.
+        if add_watermark:
+
+            for watermark_page in document:
+
+                page_width = watermark_page.rect.width
+                page_height = watermark_page.rect.height
+
+                watermark_text = "DO NOT SUBMIT THIS FILE AS YOUR PROJECT, ONLY LEARN FROM IT"
+                watermark_font = "tiro"
+
+                watermark_size = min(
+                    page_width,
+                    page_height
+                ) * 0.03
+
+                text_width = fitz.get_text_length(
+                    watermark_text,
+                    fontname=watermark_font,
+                    fontsize=watermark_size
+                )
+
+                center_x = page_width / 2
+                center_y = page_height / 2
+
+                watermark_page.insert_text(
+                    (
+                        center_x - text_width / 2,
+                        center_y
+                    ),
+                    watermark_text,
+                    fontname=watermark_font,
+                    fontsize=watermark_size,
+                    color=(0.88, 0.88, 0.88),
+                    morph=(
+                        fitz.Point(center_x, center_y),
+                        fitz.Matrix(45)
+                    ),
+                    overlay=False
+                )
+
+        # Return the newly generated PDF.
         return document.tobytes(
             garbage=4,
             deflate=True
@@ -661,6 +698,7 @@ def personalize_pdf(pdf_bytes, customer_name, customer_email):
 
     finally:
         document.close()
+
 
 # def view_or_download_any_file(request, pk, status):
 
@@ -803,7 +841,8 @@ def view_or_download_any_file(request, pk, status):
         personalized_bytes = personalize_pdf(
             original_bytes,
             customer_name,
-            customer_email
+            customer_email,
+            add_watermark=(status == "action_research")
         )
 
         # Give the personalized copy a distinct filename.
