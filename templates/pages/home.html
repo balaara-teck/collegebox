@@ -2,71 +2,71 @@
 {% load static %}
 <html lang="en">
   
-<head>
+  <head>
 
-<!-- Website Identity -->
-<meta name="description"
-      content="CollegeBox provides educational resources, lesson plans, action research topics, research samples and useful learning materials.">
+        <!-- Website Identity -->
+        <meta name="description"
+              content="CollegeBox provides educational resources, lesson plans, action research topics, research samples and useful learning materials.">
 
-<meta name="application-name" content="CollegeBox">
+        <meta name="application-name" content="CollegeBox">
 
-<!-- Open Graph: WhatsApp, Facebook, LinkedIn -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="CollegeBox">
-<meta property="og:title" content="CollegeBox | Educational Resources Made Easier">
-<meta property="og:description"
-      content="Discover educational resources, lesson plans, action research topics, research samples and more on CollegeBox.">
+        <!-- Open Graph: WhatsApp, Facebook, LinkedIn -->
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="CollegeBox">
+        <meta property="og:title" content="CollegeBox | Educational Resources Made Easier">
+        <meta property="og:description"
+              content="Discover educational resources, lesson plans, action research topics, research samples and more on CollegeBox.">
 
-<meta property="og:url" content="{{ request.build_absolute_uri }}">
+        <meta property="og:url" content="{{ request.build_absolute_uri }}">
 
-<meta property="og:image"
-      content="{{ request.scheme }}://{{ request.get_host }}{% static 'imagery/collegebox-preview.png' %}">
+        <meta property="og:image"
+              content="{{ request.scheme }}://{{ request.get_host }}{% static 'imagery/collegebox-preview.png' %}">
 
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="CollegeBox - Educational Resources Made Easier">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="CollegeBox - Educational Resources Made Easier">
 
-<!-- Twitter / X -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="CollegeBox | Educational Resources Made Easier">
-<meta name="twitter:description"
-      content="Discover educational resources, lesson plans, action research topics and more.">
-<meta name="twitter:image"
-      content="{{ request.scheme }}://{{ request.get_host }}{% static 'imagery/collegebox-preview.png' %}">
-    <!-- Basic Meta Tags -->
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- Twitter / X -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="CollegeBox | Educational Resources Made Easier">
+        <meta name="twitter:description"
+              content="Discover educational resources, lesson plans, action research topics and more.">
+        <meta name="twitter:image"
+              content="{{ request.scheme }}://{{ request.get_host }}{% static 'imagery/collegebox-preview.png' %}">
+        <!-- Basic Meta Tags -->
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Apply Saved Dark Mode Before Page Loads -->
-    <script>
-        if (localStorage.getItem("nightMode") === "true") {
-            document.documentElement.classList.add("dark");
-        }
-    </script>
+        <!-- Apply Saved Dark Mode Before Page Loads -->
+        <script>
+            if (localStorage.getItem("nightMode") === "true") {
+                document.documentElement.classList.add("dark");
+            }
+        </script>
 
-    <!-- Page Title -->
-    <title>
-        {% block title %}
-            {{ seo_title|default:"CollegeBox - Action Research for Teacher Trainees" }}
-        {% endblock %}
-    </title>
+        <!-- Page Title -->
+        <title>
+            {% block title %}
+                {{ seo_title|default:"CollegeBox - Action Research for Teacher Trainees" }}
+            {% endblock %}
+        </title>
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon"
-          href="{% static 'imagery/favicon.ico' %}" />
+        <!-- Favicon -->
+        <link rel="icon" type="image/x-icon"
+              href="{% static 'imagery/favicon.ico' %}" />
 
-    <!-- Styles & Fonts -->
-    <link rel="stylesheet" href="{% static 'styles/home.css' %}" />
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+        <!-- Styles & Fonts -->
+        <link rel="stylesheet" href="{% static 'styles/home.css' %}" />
+        <link rel="stylesheet"
+              href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+        <!-- Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
-          rel="stylesheet" />
-</head>
+        <!-- Google Fonts -->
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+              rel="stylesheet" />
+  </head>
 
   <body class="bg-white dark:bg-gray-600 min-h-screen transition-colors duration-2 flex">
   
@@ -1037,4 +1037,5 @@
 
 
   </body>
+  
 </html>

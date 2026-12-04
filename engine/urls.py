@@ -7,7 +7,7 @@ from base_app import views
 
 
 urlpatterns = [
-    path('dashboard/', views.dashboard, name='dashboard'),
+    path('research_lesson_dashboard/', views.dashboard, name='dashboard'),
     path("admin/", admin.site.urls ),
     path("", include("base_app.urls")), 
     path('accounts/', include('allauth.urls')),

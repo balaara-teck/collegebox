@@ -5,9 +5,7 @@ import random
 import mimetypes
 import uuid
 import requests
-
 from decimal import Decimal
-
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -21,7 +19,6 @@ from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
-
 from .models import ActionResearchModel, LessonPlanModel, PurchaseModel
 from .decorators import authentication_required
 from django.contrib.auth.decorators import login_required
@@ -130,7 +127,7 @@ def dashboard(request):
         'recent_lesson_plans': recent_lesson_plans,
     }
 
-    return render(request, 'dashboard/index.html', context)
+    return render(request, 'dashboard/research_lesson_dashboard.html', context)
 
 def home(request):
      return render(request, "pages/index.html")

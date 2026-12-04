@@ -13,8 +13,8 @@ load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('SECRET_KEY')
 DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
-# ALLOWED_HOSTS = [os.getenv('ALLOWED_HOSTS')]
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = [os.getenv('ALLOWED_HOSTS')]
+# ALLOWED_HOSTS = ["*"]
 
 # Paystack API Keys
 PAYSTACK_PUBLIC_KEY = os.getenv('PAYSTACK_PUBLIC_KEY')
