@@ -1,4 +1,6 @@
 import os
+import re
+import fitz
 import random
 import mimetypes
 import uuid
@@ -26,7 +28,6 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.shortcuts import render, redirect
-
 from .forms import CompleteProfileForm
 
 
@@ -133,8 +134,7 @@ def dashboard(request):
 
 def home(request):
      return render(request, "pages/index.html")
-        
- 
+         
 def custom_404_view(request, exception=None):
     return render(request, '404.html', status=404)
 
@@ -227,7 +227,6 @@ def contact_view(request):
 
     return render(request, 'pages/contact.html')
 
-
 def has_purchased(user, item_type, item_id):
     """
     Check whether a user has successfully purchased a document.
@@ -249,10 +248,8 @@ def has_purchased(user, item_type, item_id):
 
     return PurchaseModel.objects.filter(**filters).exists()
 
-
 PAYSTACK_INITIALIZE_URL = "https://api.paystack.co/transaction/initialize"
 PAYSTACK_VERIFY_URL = "https://api.paystack.co/transaction/verify/"
-
 
 @login_required
 def start_paystack_payment(request, item_type, item_id):
@@ -379,7 +376,6 @@ def start_paystack_payment(request, item_type, item_id):
     print("system error has last")
     return redirect("my_store")
 
-
 @login_required
 def paystack_callback(request):
     reference = request.GET.get("reference")
@@ -485,18 +481,188 @@ def paystack_callback(request):
         pk=item.pk
     )
 
-
 @login_required
 def buy_action_research(request, pk):
     return start_paystack_payment(request, "action_research", pk)
-
 
 @login_required
 def buy_lesson_plan(request, pk):
     return start_paystack_payment(request, "lesson_plan", pk)
 
+def personalize_pdf(pdf_bytes, customer_name, customer_email):
+    """
+    Personalize only the populated NAME: and EMAIL: fields
+    on the first page of a PDF.
 
-def view_or_download_any_file(request, pk, status):
+    The original PDF bytes are never modified.
+    """
+
+    document = fitz.open(
+        stream=pdf_bytes,
+        filetype="pdf"
+    )
+
+    try:
+        if document.page_count == 0:
+            return pdf_bytes
+
+        page = document[0]
+
+        replacements = {
+            "name": f"Name: {customer_name.title()}",
+            "email": f"Email: {customer_email}",
+        }
+
+        patterns = {
+            "name": re.compile(
+                r"^\s*Name\s*:\s*\S.*$",
+                re.IGNORECASE
+            ),
+            "email": re.compile(
+                r"^\s*Email\s*:\s*\S.*$",
+                re.IGNORECASE
+            ),
+        }
+
+        fields_to_replace = []
+        found_fields = set()
+
+        # Inspect text lines on page 1 only.
+        page_data = page.get_text("dict")
+
+        for block in page_data["blocks"]:
+
+            if "lines" not in block:
+                continue
+
+            for line in block["lines"]:
+
+                spans = line.get("spans", [])
+
+                if not spans:
+                    continue
+
+                line_text = "".join(
+                    span["text"] for span in spans
+                ).strip()
+
+                for field_name, pattern in patterns.items():
+
+                    # Replace only a populated, matching field.
+                    if (
+                        field_name not in found_fields
+                        and pattern.fullmatch(line_text)
+                    ):
+                        rect = fitz.Rect(line["bbox"])
+
+                        # Preserve the original text baseline and size.
+                        font_size = max(
+                            span.get("size", 11)
+                            for span in spans
+                        )
+
+                        baseline = spans[0]["origin"][1]
+
+                        # Determine whether the original line was centered.
+                        line_center = (rect.x0 + rect.x1) / 2
+                        page_center = page.rect.width / 2
+
+                        is_centered = (
+                            abs(line_center - page_center)
+                            < page.rect.width * 0.12
+                        )
+
+                        fields_to_replace.append({
+                            "field": field_name,
+                            "rect": rect,
+                            "baseline": baseline,
+                            "font_size": font_size,
+                            "centered": is_centered,
+                            "new_text": replacements[field_name],
+                        })
+
+                        found_fields.add(field_name)
+
+                        break
+
+        # No matching fields: return the original PDF unchanged.
+        if not fields_to_replace:
+            return pdf_bytes
+
+        # Remove the old text from the identified lines only.
+        for field in fields_to_replace:
+
+            rect = field["rect"]
+
+            # A small margin prevents remnants of the old text.
+            rect.x0 -= 1
+            rect.y0 -= 1
+            rect.x1 += 1
+            rect.y1 += 1
+
+            page.add_redact_annot(
+                rect,
+                fill=(1, 1, 1)
+            )
+
+        # Apply redactions without removing images or graphics.
+        page.apply_redactions(
+            images=0,
+            graphics=0
+        )
+
+        # Insert the purchaser's details.
+        for field in fields_to_replace:
+
+            new_text = field["new_text"]
+            font_size = field["font_size"]
+
+            # Times-Roman is a close match for the sample PDF.
+            font_name = "tiro"
+
+            text_width = fitz.get_text_length(
+                new_text,
+                fontname=font_name,
+                fontsize=font_size
+            )
+
+            available_width = page.rect.width - 40
+
+            # Reduce font size if the new text is too wide.
+            if text_width > available_width:
+                font_size *= available_width / text_width
+
+            new_text_width = fitz.get_text_length(
+                new_text,
+                fontname=font_name,
+                fontsize=font_size
+            )
+
+            if field["centered"]:
+                x_position = (
+                    page.rect.width - new_text_width
+                ) / 2
+            else:
+                x_position = field["rect"].x0
+
+            page.insert_text(
+                (x_position, field["baseline"]),
+                new_text,
+                fontname=font_name,
+                fontsize=font_size,
+                color=(0, 0, 0),
+            )
+
+        # Return a new PDF in memory.
+        return document.tobytes(
+            garbage=4,
+            deflate=True
+        )
+
+    finally:
+        document.close()
+
+# def view_or_download_any_file(request, pk, status):
 
     # Identify the document type
     if status == "action_research":
@@ -552,7 +718,127 @@ def view_or_download_any_file(request, pk, status):
 
     return response
 
+def view_or_download_any_file(request, pk, status):
 
+    # Identify the document type.
+    if status == "action_research":
+        model = ActionResearchModel
+
+    elif status == "lesson_plan":
+        model = LessonPlanModel
+
+    else:
+        return redirect("under_development")
+
+    # Retrieve the document.
+    file_instance = get_object_or_404(model, id=pk)
+
+    if not file_instance.file:
+        return redirect("under_development")
+
+    # Determine whether this is a paid document.
+    is_paid_document = file_instance.price > 0
+
+    # Verify payment before allowing access.
+    if is_paid_document:
+
+        if not request.user.is_authenticated:
+            return redirect_to_login(
+                request.get_full_path()
+            )
+
+        if not has_purchased(
+            request.user,
+            status,
+            file_instance.pk
+        ):
+
+            if status == "action_research":
+                return redirect(
+                    "buy_action_research",
+                    pk=file_instance.pk
+                )
+
+            return redirect(
+                "buy_lesson_plan",
+                pk=file_instance.pk
+            )
+
+    # Get the original filename.
+    file_name = os.path.basename(
+        file_instance.file.name
+    )
+
+    content_type, _ = mimetypes.guess_type(file_name)
+
+    # Read the original file.
+    with file_instance.file.open("rb") as original_file:
+        original_bytes = original_file.read()
+
+    # Personalize only paid PDFs.
+    if (
+        is_paid_document
+        and file_name.lower().endswith(".pdf")
+    ):
+
+        customer_name = (
+            f"{request.user.first_name} "
+            f"{request.user.last_name}"
+        ).strip()
+
+        customer_email = request.user.email.strip()
+
+        # Do not deliver an unpersonalized paid document
+        # when the customer's details are incomplete.
+        if not customer_name or not customer_email:
+
+            messages.error(
+                request,
+                "Please complete your name and email address "
+                "before accessing your purchased document."
+            )
+
+            return redirect("my_store")
+
+        personalized_bytes = personalize_pdf(
+            original_bytes,
+            customer_name,
+            customer_email
+        )
+
+        # Give the personalized copy a distinct filename.
+        name_without_extension, extension = os.path.splitext(
+            file_name
+        )
+
+        download_name = (
+            f"{name_without_extension}_personalized{extension}"
+        )
+
+        response = HttpResponse(
+            personalized_bytes,
+            content_type="application/pdf"
+        )
+
+        response["Content-Disposition"] = (
+            f'inline; filename="{download_name}"'
+        )
+
+    else:
+
+        # Free documents retain their original contents.
+        response = HttpResponse(
+            original_bytes,
+            content_type=content_type or "application/octet-stream"
+        )
+
+        response["Content-Disposition"] = (
+            f'inline; filename="{file_name}"'
+        )
+
+    response["X-Content-Type-Options"] = "nosniff"
+
+    return response
 
 def Pricing(request):
     return render(request, "pages/price.html")
