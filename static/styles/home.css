@@ -547,3 +547,22 @@ html.dark body .site-footer a:hover,
 html.dark body .site-footer button:hover {
       color: #60a5fa;
 }
+
+@media (min-width: 1024px) {
+  html.desktop-sidebar-collapsed #sidebar {
+    display: none !important;
+  }
+
+  html.desktop-sidebar-collapsed #main-wrapper {
+    margin-left: 0 !important;
+  }
+
+  html.desktop-sidebar-collapsed #main-navbar {
+    left: 0 !important;
+    width: 100% !important;
+  }
+
+  html.desktop-sidebar-collapsed #sidebarDesktopToggle {
+    left: 0 !important;
+  }
+}

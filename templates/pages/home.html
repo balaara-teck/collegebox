@@ -45,6 +45,9 @@
             if (localStorage.getItem("subjectsExpanded") === "true") {
                 document.documentElement.classList.add("subjects-expanded");
             }
+            if (localStorage.getItem("desktopSidebarOpen") === "false") {
+                document.documentElement.classList.add("desktop-sidebar-collapsed");
+            }
         </script>
 
         <!-- Page Title -->
@@ -664,7 +667,9 @@
       const navbar = document.getElementById("main-navbar");
       const lgBreakpoint = 1024; // Tailwind’s lg = 1024 px
       let isDesktop = window.innerWidth >= lgBreakpoint;
-      let sidebarOpen = isDesktop;
+      let sidebarOpen = isDesktop
+        ? localStorage.getItem("desktopSidebarOpen") !== "false"
+        : false;
 
       function setIcon(open) {
         icon.textContent = open ? "✕" : "Menu"; // ✕ = Close, ☰ = Menu
@@ -679,6 +684,10 @@
         navbar.classList.toggle("lg:w-[calc(100%-16rem)]", isDesktop && sidebarOpen);
         navbar.classList.toggle("lg:left-64", isDesktop && sidebarOpen);
         navbar.classList.toggle("lg:left-0", isDesktop && !sidebarOpen);
+        document.documentElement.classList.toggle(
+          "desktop-sidebar-collapsed",
+          isDesktop && !sidebarOpen
+        );
         desktopBtn.classList.toggle("left-[13rem]", sidebarOpen);
         desktopBtn.classList.toggle("left-0", !sidebarOpen);
         desktopBtn.setAttribute("aria-expanded", String(sidebarOpen));
@@ -689,22 +698,25 @@
         setIcon(sidebarOpen);
       }
 
-      // manual toggle
-      btn.addEventListener("click", () => {
+      function toggleSidebar() {
         sidebarOpen = !sidebarOpen;
+        if (isDesktop) {
+          localStorage.setItem("desktopSidebarOpen", String(sidebarOpen));
+        }
         applySidebarState();
-      });
+      }
 
-      desktopBtn.addEventListener("click", () => {
-        sidebarOpen = !sidebarOpen;
-        applySidebarState();
-      });
+      btn.addEventListener("click", toggleSidebar);
+
+      desktopBtn.addEventListener("click", toggleSidebar);
 
       window.addEventListener("resize", () => {
         const nowDesktop = window.innerWidth >= lgBreakpoint;
         if (nowDesktop !== isDesktop) {
           isDesktop = nowDesktop;
-          sidebarOpen = nowDesktop;
+          sidebarOpen = nowDesktop
+            ? localStorage.getItem("desktopSidebarOpen") !== "false"
+            : false;
         }
         applySidebarState();
       });
