@@ -209,6 +209,12 @@ class AttemptQuestion(models.Model):
 
     class Meta:
         ordering = ("position",)
+        indexes = [
+            models.Index(
+                fields=("attempt", "status"),
+                name="q_quiz_ans_attempt_status_idx",
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=("attempt", "question"),
@@ -229,3 +235,20 @@ class AttemptQuestion(models.Model):
 
     def __str__(self):
         return f"{self.attempt_id}: question {self.position}"
+
+
+class QQuixProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="q_quix_profile",
+    )
+    profile_picture = models.ImageField(
+        upload_to="q_quix/profiles/",
+        blank=True,
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Q-Quix profile for {self.user}"

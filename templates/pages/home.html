@@ -1094,7 +1094,8 @@
     const passwordInput = document.getElementById("id_password");
     const togglePassword = document.getElementById("togglePassword");
 
-    togglePassword.addEventListener("click", function () {
+    if (passwordInput && togglePassword) {
+        togglePassword.addEventListener("click", function () {
 
         const isPassword = passwordInput.type === "password";
 
@@ -1133,7 +1134,8 @@
                           stroke-linejoin="round"
                           d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"/>
                 </svg>`;
-    });
+        });
+    }
 </script>
 
    <!--  signin password view-->

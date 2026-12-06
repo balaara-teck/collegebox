@@ -4,10 +4,10 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Count, Q
 from django.utils import timezone
 
 from .models import AttemptQuestion, ExamAttempt
+from .rankings import leaderboard_positions as _leaderboard_positions
 
 
 class NoQuestionsAvailable(Exception):
@@ -234,13 +234,14 @@ def finalize_attempt(attempt):
         locked_attempt.correct_answers = correct
         locked_attempt.wrong_answers = wrong
         locked_attempt.unanswered_questions = unanswered
+        attempted = correct + wrong
         locked_attempt.accuracy_percent = (
             (
                 Decimal(correct)
                 * Decimal("100")
-                / Decimal(locked_attempt.total_questions)
+                / Decimal(attempted)
             ).quantize(Decimal("0.01"))
-            if locked_attempt.total_questions
+            if attempted
             else Decimal("0.00")
         )
         locked_attempt.current_position = len(attempt_questions) + 1
@@ -261,91 +262,9 @@ def finalize_attempt(attempt):
     return locked_attempt
 
 
-def _leaderboard_position(queryset, user_id):
-    results = list(
-        queryset.order_by()
-        .values("attempt__user_id")
-        .annotate(
-            correct=Count(
-                "pk",
-                filter=Q(
-                    status=AttemptQuestion.Status.ANSWERED,
-                    is_correct=True,
-                ),
-            ),
-            total=Count("pk"),
-        )
-    )
-    for result in results:
-        result["accuracy"] = (
-            (
-                Decimal(result["correct"])
-                * Decimal("100")
-                / Decimal(result["total"])
-            ).quantize(Decimal("0.01"))
-            if result["total"]
-            else Decimal("0.00")
-        )
-    results.sort(
-        key=lambda result: (
-            -result["accuracy"],
-            -result["correct"],
-            result["attempt__user_id"],
-        )
-    )
-
-    rank = 0
-    previous_score = None
-    current_result = None
-    for index, result in enumerate(results, start=1):
-        score = (result["accuracy"], result["correct"])
-        if score != previous_score:
-            rank = index
-            previous_score = score
-        result["rank"] = rank
-        if result["attempt__user_id"] == user_id:
-            current_result = result
-
-    if not current_result:
-        return {"rank": None, "participants": len(results)}
-    return {
-        "rank": current_result["rank"],
-        "participants": len(results),
-        "accuracy": current_result["accuracy"],
-    }
-
-
-def _ordinal(number):
-    if 10 <= number % 100 <= 20:
-        suffix = "th"
-    else:
-        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
-    return f"{number}{suffix}"
-
-
 def leaderboard_positions(attempt):
-    completed_answers = AttemptQuestion.objects.filter(
-        attempt__status__in=(
-            ExamAttempt.Status.SUBMITTED,
-            ExamAttempt.Status.TIMED_OUT,
-        )
+    return _leaderboard_positions(
+        attempt.user_id,
+        attempt.subject.category_id,
+        attempt.subject_id,
     )
-    scopes = {
-        "subject": completed_answers.filter(
-            question__subject_id=attempt.subject_id
-        ),
-        "category": completed_answers.filter(
-            question__subject__category_id=attempt.subject.category_id
-        ),
-        "overall": completed_answers,
-    }
-    positions = {}
-    for scope, queryset in scopes.items():
-        position = _leaderboard_position(queryset, attempt.user_id)
-        position["label"] = (
-            _ordinal(position["rank"])
-            if position["rank"] is not None
-            else "Unranked"
-        )
-        positions[scope] = position
-    return positions

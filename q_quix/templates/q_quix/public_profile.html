@@ -1,0 +1,71 @@
+{% extends "q_quix/flow_base.html" %}
+
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }} | Q-Quix{% endblock %}
+
+{% block content %}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <div class="flex flex-wrap items-center gap-4">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-xl font-bold text-indigo-800">
+            {% if profile_user.q_quix_profile.profile_picture %}
+                <img src="{{ profile_user.q_quix_profile.profile_picture.url }}" alt="" class="h-full w-full object-cover">
+            {% elif profile_user.first_name or profile_user.last_name %}
+                {{ profile_user.first_name|first|upper }}{{ profile_user.last_name|first|upper }}
+            {% else %}
+                {{ profile_user.username|first|upper }}
+            {% endif %}
+        </div>
+        <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold uppercase tracking-wide text-indigo-700">Public Q-Quix performance</p>
+            <h1 class="mt-1 break-words text-2xl font-bold">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+            <p class="text-sm text-slate-500">@{{ profile_user.username }}</p>
+        </div>
+        <a href="{% url 'q_quix:leaderboard' %}" class="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100">
+            Leaderboard
+        </a>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="rounded-xl bg-indigo-50 p-3"><p class="text-xs text-indigo-800">Overall rank</p><p class="mt-1 text-xl font-bold text-indigo-800">{{ rankings.overall.label }}</p></div>
+        <div class="rounded-xl bg-indigo-50 p-3"><p class="text-xs text-indigo-800">Performance score</p><p class="mt-1 text-xl font-bold text-indigo-800">{{ rankings.overall.performance_score|floatformat:2 }}</p></div>
+        <div class="rounded-xl bg-emerald-50 p-3"><p class="text-xs text-emerald-800">Correct</p><p class="mt-1 text-xl font-bold text-emerald-800">{{ rankings.overall.correct_count }}</p></div>
+        <div class="rounded-xl bg-rose-50 p-3"><p class="text-xs text-rose-800">Wrong</p><p class="mt-1 text-xl font-bold text-rose-800">{{ rankings.overall.wrong_count }}</p></div>
+        <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Attempted / accuracy</p><p class="mt-1 text-xl font-bold">{{ rankings.overall.attempted_count }} / {{ rankings.overall.accuracy|floatformat:2 }}%</p></div>
+    </div>
+    <p class="mt-3 text-sm text-slate-600">{{ rankings.overall.unanswered_count }} unanswered question{{ rankings.overall.unanswered_count|pluralize }} are excluded from accuracy.</p>
+</section>
+
+<section class="mt-8">
+    <h2 class="text-xl font-bold">Category performance</h2>
+    <div class="mt-3 space-y-3">
+        {% for item in rankings.categories %}
+            <article class="rounded-2xl border border-slate-200 bg-white p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <a href="{% url 'q_quix:category_leaderboard' item.category.slug %}" class="font-semibold text-indigo-700 hover:text-indigo-900">{{ item.category.name }}</a>
+                    <span class="font-bold">{{ item.label }} · {{ item.performance_score|floatformat:2 }} points</span>
+                </div>
+                <p class="mt-2 text-sm text-slate-600">{{ item.correct_count }} correct · {{ item.wrong_count }} wrong · {{ item.attempted_count }} attempted · {{ item.accuracy|floatformat:2 }}% accuracy</p>
+            </article>
+        {% empty %}
+            <p class="text-sm text-slate-600">No category results are available.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mt-8">
+    <h2 class="text-xl font-bold">Subject and paper performance</h2>
+    <div class="mt-3 space-y-3">
+        {% for item in rankings.subjects %}
+            <article class="rounded-2xl border border-slate-200 bg-white p-4">
+                <p class="text-xs text-slate-500">{{ item.category.name }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <a href="{% url 'q_quix:subject_leaderboard' item.category.slug item.subject.slug %}" class="font-semibold text-indigo-700 hover:text-indigo-900">{{ item.subject.name }}</a>
+                    <span class="font-bold">{{ item.label }} · {{ item.performance_score|floatformat:2 }} points</span>
+                </div>
+                <p class="mt-2 text-sm text-slate-600">{{ item.correct_count }} correct · {{ item.wrong_count }} wrong · {{ item.attempted_count }} attempted · {{ item.accuracy|floatformat:2 }}% accuracy</p>
+            </article>
+        {% empty %}
+            <p class="text-sm text-slate-600">No subject results are available.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

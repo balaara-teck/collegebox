@@ -70,37 +70,25 @@
                     {% if scope == "subject" %}Current subject{% elif scope == "category" %}Current category{% else %}Overall{% endif %}
                 </p>
                 <p class="mt-2 text-2xl font-bold text-indigo-700">{{ position.label }}</p>
-                <p class="mt-1 text-sm text-slate-600">of {{ position.participants }} ranked user{{ position.participants|pluralize }}</p>
+                <p class="mt-1 text-sm text-slate-600">
+                    {{ position.performance_score|floatformat:2 }} score ·
+                    {{ position.accuracy|floatformat:2 }}% accuracy
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                    {{ position.correct_count }} correct · {{ position.wrong_count }} wrong ·
+                    {{ position.attempted_count }} attempted · {{ position.participants }} participant{{ position.participants|pluralize }}
+                </p>
             </div>
         {% endfor %}
     </div>
-    <p class="mt-3 text-xs text-slate-500">Positions are based on cumulative accuracy from completed Q-Quix exams.</p>
+    <p class="mt-3 text-xs text-slate-500">Scores balance correct-answer volume and accuracy; unanswered questions do not affect accuracy.</p>
 </section>
 
-<section class="mt-6 space-y-4">
-    <h2 class="text-xl font-bold">Review answers</h2>
-    {% for item in attempt_questions %}
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p class="font-semibold">{{ item.position|add:question_number_offset }}. {{ item.question.text|linebreaksbr }}</p>
-            <p class="mt-1 text-xs text-slate-500">{{ item.question.subject.category.name }} · {{ item.question.subject.name }}</p>
-            <p class="mt-2 text-sm {% if item.is_correct %}text-emerald-700{% elif item.status == 'answered' %}text-rose-700{% else %}text-amber-700{% endif %}">
-                {% if item.status == "answered" %}
-                    Your answer: {{ item.selected_option }}{% if item.is_correct %} · Correct{% else %} · Wrong{% endif %}
-                {% elif item.status == "timed_out" %}
-                    Not answered · Time expired
-                {% else %}
-                    Not answered · Skipped
-                {% endif %}
-            </p>
-            <p class="mt-1 text-sm font-medium text-slate-700">Correct answer: {{ item.question.correct_option }}</p>
-            {% if item.question.explanation %}
-                <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.question.explanation|linebreaksbr }}</p>
-            {% endif %}
-        </article>
-    {% empty %}
-        {% if is_in_progress %}
-            <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No answers have been reviewed yet. Continue the exam to answer the current question.</p>
-        {% endif %}
-    {% endfor %}
+<section class="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm">
+    <h2 class="text-xl font-bold text-indigo-950">Keep learning from these questions</h2>
+    <p class="mt-1 text-sm text-indigo-900">Review every question you have answered, skipped, or timed out on, including its correct answer and explanation. Questions in your history will not be given to you again.</p>
+    <a href="{% url 'q_quix:question_history' %}" class="mt-4 inline-flex rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700">
+        Review all seen questions
+    </a>
 </section>
 {% endblock %}

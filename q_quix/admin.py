@@ -4,6 +4,7 @@ from .models import (
     AttemptQuestion,
     ExamAttempt,
     ExamCategory,
+    QQuixProfile,
     Question,
     Subject,
 )
@@ -69,3 +70,10 @@ class ExamAttemptAdmin(admin.ModelAdmin):
         "accuracy_percent",
     )
     inlines = (AttemptQuestionInline,)
+
+
+@admin.register(QQuixProfile)
+class QQuixProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "joined_at", "updated_at")
+    search_fields = ("user__username", "user__first_name", "user__last_name")
+    readonly_fields = ("joined_at", "updated_at")

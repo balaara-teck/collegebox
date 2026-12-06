@@ -7,6 +7,20 @@ app_name = "q_quix"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("dashboard/", views.user_dashboard, name="dashboard"),
+    path("question-history/", views.question_history, name="question_history"),
+    path("leaderboards/", views.leaderboard, name="leaderboard"),
+    path(
+        "leaderboards/category/<slug:category_slug>/",
+        views.category_leaderboard,
+        name="category_leaderboard",
+    ),
+    path(
+        "leaderboards/category/<slug:category_slug>/subject/<slug:subject_slug>/",
+        views.subject_leaderboard,
+        name="subject_leaderboard",
+    ),
+    path("users/<int:user_id>/", views.public_profile, name="public_profile"),
     path("exam/start/", views.start_exam, name="exam_start"),
     path(
         "exam/<uuid:attempt_id>/",

@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import ExamCategory, Question, Subject
+from .models import ExamCategory, QQuixProfile, Question, Subject
 
 
 def _category_id(value):
@@ -88,6 +88,31 @@ class QuestionForm(StaffModelForm):
         self.fields["subject"].label_from_instance = (
             lambda subject: f"{subject.category.name} - {subject.name}"
         )
+
+
+class QQuixProfileForm(forms.ModelForm):
+    class Meta:
+        model = QQuixProfile
+        fields = ("profile_picture",)
+        widgets = {
+            "profile_picture": forms.ClearableFileInput(
+                attrs={
+                    "class": (
+                        "mt-1 block w-full text-sm text-slate-700 "
+                        "file:mr-3 file:rounded-lg file:border-0 "
+                        "file:bg-indigo-50 file:px-3 file:py-2 "
+                        "file:font-semibold file:text-indigo-700"
+                    ),
+                    "accept": "image/*",
+                }
+            ),
+        }
+
+    def clean_profile_picture(self):
+        image = self.cleaned_data.get("profile_picture")
+        if image and image.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("The image must be 5 MB or smaller.")
+        return image
 
 
 class ExamSelectionForm(forms.Form):

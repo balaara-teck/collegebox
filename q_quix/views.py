@@ -1,11 +1,14 @@
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import Http404
+from django.db.models.functions import Coalesce
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -23,6 +26,7 @@ from .exam_engine import (
 from .forms import (
     ExamCategoryForm,
     ExamSelectionForm,
+    QQuixProfileForm,
     QuestionForm,
     SubjectForm,
 )
@@ -30,9 +34,11 @@ from .models import (
     AttemptQuestion,
     ExamAttempt,
     ExamCategory,
+    QQuixProfile,
     Question,
     Subject,
 )
+from .rankings import leaderboard_rows, user_ranking_summary
 
 
 RESOURCE_CONFIG = {
@@ -511,19 +517,6 @@ def exam_result(request, attempt_id):
             is_in_progress = False
         else:
             is_in_progress = True
-    attempt_questions = (
-        AttemptQuestion.objects.filter(attempt=attempt)
-        .select_related("question")
-        .order_by("position")
-    )
-    if is_in_progress:
-        attempt_questions = attempt_questions.filter(
-            status__in=(
-                AttemptQuestion.Status.ANSWERED,
-                AttemptQuestion.Status.SKIPPED,
-                AttemptQuestion.Status.TIMED_OUT,
-            )
-        )
     suggested_subjects = []
     if not is_in_progress:
         available_subject_ids = Question.objects.filter(
@@ -546,7 +539,6 @@ def exam_result(request, attempt_id):
         "q_quix/exam_result.html",
         {
             "attempt": attempt,
-            "attempt_questions": attempt_questions,
             "leaderboard": leaderboard_positions(attempt),
             "is_in_progress": is_in_progress,
             "suggested_subjects": suggested_subjects,
@@ -554,10 +546,182 @@ def exam_result(request, attempt_id):
                 attempt,
                 attempt.current_position,
             ),
-            "question_number_offset": _global_question_number(attempt, 1) - 1,
             "lifetime_stats": _lifetime_question_counts(request.user),
             **_question_counts(attempt),
         },
+    )
+
+
+@login_required
+def question_history(request):
+    history = (
+        AttemptQuestion.objects.filter(
+            attempt__user=request.user,
+            status__in=(
+                AttemptQuestion.Status.ANSWERED,
+                AttemptQuestion.Status.SKIPPED,
+                AttemptQuestion.Status.TIMED_OUT,
+            ),
+        )
+        .annotate(
+            history_at=Coalesce(
+                "answered_at",
+                "question_started_at",
+                "attempt__submitted_at",
+                "attempt__started_at",
+            )
+        )
+        .select_related(
+            "attempt",
+            "question",
+            "question__subject",
+            "question__subject__category",
+        )
+        .order_by("-history_at", "-attempt__started_at", "-position")
+    )
+    page_obj = Paginator(history, 20).get_page(request.GET.get("page"))
+    question_items = list(page_obj.object_list)
+    for item in question_items:
+        question = item.question
+        item.option_rows = [
+            {
+                "letter": letter,
+                "text": text,
+                "is_correct": letter == question.correct_option,
+                "is_selected": letter == item.selected_option,
+            }
+            for letter, text in (
+                ("A", question.option_a),
+                ("B", question.option_b),
+                ("C", question.option_c),
+                ("D", question.option_d),
+                ("E", question.option_e),
+            )
+            if text.strip()
+        ]
+
+    if request.GET.get("partial") == "1":
+        return JsonResponse(
+            {
+                "html": render_to_string(
+                    "q_quix/question_history_items.html",
+                    {"question_items": question_items},
+                    request=request,
+                ),
+                "has_next": page_obj.has_next(),
+                "next_page": (
+                    page_obj.next_page_number()
+                    if page_obj.has_next()
+                    else None
+                ),
+                "item_count": len(question_items),
+                "total_count": page_obj.paginator.count,
+            }
+        )
+
+    return render(
+        request,
+        "q_quix/question_history.html",
+        {
+            "page_obj": page_obj,
+            "question_items": question_items,
+        },
+    )
+
+
+def _leaderboard_page(request, *, category=None, subject=None):
+    rows = leaderboard_rows(
+        category_id=category.pk if category else None,
+        subject_id=subject.pk if subject else None,
+    )
+    categories = ExamCategory.objects.prefetch_related("subjects").order_by("name")
+    title = (
+        f"{category.name} · {subject.name} Leaderboard"
+        if subject
+        else f"{category.name} Leaderboard"
+        if category
+        else "Q-Quix Overall Leaderboard"
+    )
+    page_obj = Paginator(rows, 50).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "q_quix/leaderboard.html",
+        {
+            "title": title,
+            "page_obj": page_obj,
+            "categories": categories,
+            "active_category": category,
+            "active_subject": subject,
+            "participants": len(rows),
+        },
+    )
+
+
+def leaderboard(request):
+    return _leaderboard_page(request)
+
+
+def category_leaderboard(request, category_slug):
+    category = get_object_or_404(ExamCategory, slug=category_slug)
+    return _leaderboard_page(request, category=category)
+
+
+def subject_leaderboard(request, category_slug, subject_slug):
+    subject = get_object_or_404(
+        Subject.objects.select_related("category"),
+        category__slug=category_slug,
+        slug=subject_slug,
+    )
+    return _leaderboard_page(
+        request,
+        category=subject.category,
+        subject=subject,
+    )
+
+
+@login_required
+def user_dashboard(request):
+    profile = QQuixProfile.objects.filter(user=request.user).first()
+    profile_form = QQuixProfileForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=profile,
+    )
+    if request.method == "POST":
+        if profile_form.is_valid():
+            saved_profile = profile_form.save(commit=False)
+            saved_profile.user = request.user
+            saved_profile.save()
+            messages.success(
+                request,
+                "Your profile picture is now visible on public Q-Quix pages.",
+            )
+            return redirect("q_quix:dashboard")
+        messages.error(request, "Please choose a valid image no larger than 5 MB.")
+    return render(
+        request,
+        "q_quix/dashboard.html",
+        {
+            "rankings": user_ranking_summary(request.user.pk),
+            "profile_form": profile_form,
+            "profile": profile,
+        },
+    )
+
+
+def public_profile(request, user_id):
+    user = get_object_or_404(
+        get_user_model()._default_manager.select_related("q_quix_profile"),
+        pk=user_id,
+        is_active=True,
+    )
+    rankings = user_ranking_summary(user.pk)
+    if rankings["overall"]["attempted_count"] == 0:
+        raise Http404("This user has no completed Q-Quix performance yet.")
+    return render(
+        request,
+        "q_quix/public_profile.html",
+        {"profile_user": user, "rankings": rankings},
     )
 
 
