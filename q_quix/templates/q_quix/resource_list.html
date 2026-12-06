@@ -33,6 +33,7 @@
                         {% endif %}
                         {% if resource == "questions" %}
                             <th class="px-4 py-3">Subject</th>
+                            <th class="px-4 py-3">Time limit</th>
                         {% endif %}
                         <th class="px-4 py-3">Created by</th>
                         <th class="px-4 py-3">Status</th>
@@ -54,6 +55,7 @@
                             {% elif resource == "questions" %}
                                 <td class="px-4 py-3 text-slate-600">{{ item.subject.category.name }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ item.subject.name }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ item.time_limit_seconds }} sec</td>
                             {% endif %}
                             <td class="px-4 py-3 text-slate-600">
                                 {{ item.created_by.get_username|default:"—" }}

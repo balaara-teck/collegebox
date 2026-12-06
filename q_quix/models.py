@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 OPTION_CHOICES = (
@@ -88,6 +89,10 @@ class Question(models.Model):
         max_length=1,
         choices=OPTION_CHOICES,
     )
+    time_limit_seconds = models.PositiveSmallIntegerField(
+        default=30,
+        validators=(MinValueValidator(1), MaxValueValidator(3600)),
+    )
     explanation = models.TextField(blank=True)
     is_active = models.BooleanField(default=False)
     created_by = models.ForeignKey(
@@ -143,9 +148,9 @@ class ExamAttempt(models.Model):
         default=Status.IN_PROGRESS,
     )
     started_at = models.DateTimeField(auto_now_add=True)
-    expires_at = models.DateTimeField()
     submitted_at = models.DateTimeField(null=True, blank=True)
-    total_questions = models.PositiveSmallIntegerField(default=10)
+    current_position = models.PositiveSmallIntegerField(default=1)
+    total_questions = models.PositiveSmallIntegerField(default=0)
     correct_answers = models.PositiveSmallIntegerField(default=0)
     wrong_answers = models.PositiveSmallIntegerField(default=0)
     unanswered_questions = models.PositiveSmallIntegerField(default=0)
@@ -169,6 +174,12 @@ class ExamAttempt(models.Model):
 
 
 class AttemptQuestion(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ANSWERED = "answered", "Answered"
+        SKIPPED = "skipped", "Skipped"
+        TIMED_OUT = "timed_out", "Timed out"
+
     attempt = models.ForeignKey(
         ExamAttempt,
         on_delete=models.CASCADE,
@@ -180,6 +191,14 @@ class AttemptQuestion(models.Model):
         related_name="attempt_questions",
     )
     position = models.PositiveSmallIntegerField()
+    time_limit_seconds = models.PositiveSmallIntegerField(default=30)
+    question_started_at = models.DateTimeField(null=True, blank=True)
+    question_expires_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
     selected_option = models.CharField(
         max_length=1,
         choices=OPTION_CHOICES,

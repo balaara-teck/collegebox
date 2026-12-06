@@ -60,6 +60,7 @@ class QuestionForm(StaffModelForm):
             "option_d",
             "option_e",
             "correct_option",
+            "time_limit_seconds",
             "explanation",
             "is_active",
         )
@@ -74,6 +75,9 @@ class QuestionForm(StaffModelForm):
         }
         help_texts = {
             "option_e": "Optional. Leave blank for four-option questions.",
+            "time_limit_seconds": (
+                "Seconds allowed to answer this question; defaults to 30."
+            ),
         }
 
     def __init__(self, *args, **kwargs):

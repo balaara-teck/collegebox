@@ -31,6 +31,7 @@ class QuestionAdmin(admin.ModelAdmin):
         "__str__",
         "subject",
         "correct_option",
+        "time_limit_seconds",
         "is_active",
         "created_by",
     )
@@ -60,8 +61,8 @@ class ExamAttemptAdmin(admin.ModelAdmin):
     search_fields = ("user__username", "subject__name")
     readonly_fields = (
         "started_at",
-        "expires_at",
         "submitted_at",
+        "current_position",
         "correct_answers",
         "wrong_answers",
         "unanswered_questions",

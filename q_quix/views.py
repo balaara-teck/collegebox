@@ -11,9 +11,14 @@ from django.views.decorators.http import require_POST
 
 from .exam_engine import (
     ExistingActiveAttempt,
-    InsufficientQuestions,
-    create_attempt,
+    NoQuestionsAvailable,
     finalize_attempt,
+    leaderboard_positions,
+    mark_question_timed_out,
+    start_question_timer,
+    switch_attempt_subject,
+    create_attempt,
+    resolved_question_ids,
 )
 from .forms import (
     ExamCategoryForm,
@@ -55,24 +60,86 @@ RESOURCE_CONFIG = {
 }
 
 
+def _active_attempt_for(user):
+    if not user or not user.is_authenticated:
+        return None
+    return (
+        ExamAttempt.objects.filter(
+            user=user,
+            status=ExamAttempt.Status.IN_PROGRESS,
+        )
+        .select_related("subject", "subject__category")
+        .order_by("-started_at")
+        .first()
+    )
+
+
+def _resolved_question_statuses():
+    return (
+        AttemptQuestion.Status.ANSWERED,
+        AttemptQuestion.Status.SKIPPED,
+        AttemptQuestion.Status.TIMED_OUT,
+    )
+
+
+def _global_question_number(attempt, position):
+    previous_question_count = AttemptQuestion.objects.filter(
+        attempt__user_id=attempt.user_id,
+        status__in=_resolved_question_statuses(),
+    ).exclude(attempt=attempt).count()
+    return previous_question_count + position
+
+
+def _lifetime_question_counts(user):
+    return AttemptQuestion.objects.filter(
+        attempt__user=user,
+    ).aggregate(
+        answered_count=Count(
+            "pk",
+            filter=Q(status=AttemptQuestion.Status.ANSWERED),
+        ),
+        correct_count=Count(
+            "pk",
+            filter=Q(
+                status=AttemptQuestion.Status.ANSWERED,
+                is_correct=True,
+            ),
+        ),
+        wrong_count=Count(
+            "pk",
+            filter=Q(
+                status=AttemptQuestion.Status.ANSWERED,
+                is_correct=False,
+            ),
+        ),
+        unanswered_count=Count(
+            "pk",
+            filter=Q(
+                status__in=(
+                    AttemptQuestion.Status.SKIPPED,
+                    AttemptQuestion.Status.TIMED_OUT,
+                )
+            ),
+        ),
+    )
+
+
 def _home_context(form=None, user=None):
     categories = ExamCategory.objects.filter(is_active=True)
     subjects = Subject.objects.filter(
         is_active=True,
         category__is_active=True,
     )
-    active_attempt = None
+    active_attempt = _active_attempt_for(user)
+    latest_attempt = None
     if user and user.is_authenticated:
-        active_attempt = (
-            ExamAttempt.objects.filter(
-                user=user,
-                status=ExamAttempt.Status.IN_PROGRESS,
-                expires_at__gt=timezone.now(),
-            )
+        latest_attempt = (
+            ExamAttempt.objects.filter(user=user)
             .select_related("subject", "subject__category")
             .order_by("-started_at")
             .first()
         )
+    result_attempt = active_attempt or latest_attempt
     return {
         "selection_form": form or ExamSelectionForm(),
         "categories": categories,
@@ -82,6 +149,15 @@ def _home_context(form=None, user=None):
             "subjects": list(subjects.values("id", "category_id")),
         },
         "active_attempt": active_attempt,
+        "result_attempt": result_attempt,
+        "active_question_number": (
+            _global_question_number(
+                active_attempt,
+                active_attempt.current_position,
+            )
+            if active_attempt
+            else None
+        ),
     }
 
 
@@ -96,7 +172,31 @@ def home(request):
 @login_required
 @require_POST
 def start_exam(request):
+    active_attempt = _active_attempt_for(request.user)
     form = ExamSelectionForm(request.POST)
+    if active_attempt:
+        if not form.is_valid():
+            return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
+
+        selected_subject = form.cleaned_data["subject"]
+        if selected_subject.pk == active_attempt.subject_id:
+            return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
+
+        try:
+            switch_attempt_subject(active_attempt, selected_subject)
+        except NoQuestionsAvailable:
+            messages.error(
+                request,
+                "There are no active questions left in that subject that you have not already answered, skipped, or timed out.",
+            )
+            return render(
+                request,
+                "q_quix/home.html",
+                _home_context(form=form, user=request.user),
+                status=400,
+            )
+        return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
+
     if not form.is_valid():
         return render(
             request,
@@ -112,11 +212,10 @@ def start_exam(request):
         )
     except ExistingActiveAttempt as exc:
         return redirect("q_quix:exam_take", attempt_id=exc.attempt.pk)
-    except InsufficientQuestions as exc:
+    except NoQuestionsAvailable:
         messages.error(
             request,
-            f"This subject has {exc.available} active question(s). "
-            f"At least {exc.required} are needed to start an exam.",
+            "There are no active questions left in this subject that you have not already answered, skipped, or timed out.",
         )
         return render(
             request,
@@ -125,6 +224,94 @@ def start_exam(request):
             status=400,
         )
     return redirect("q_quix:exam_take", attempt_id=attempt.pk)
+
+
+def _question_counts(attempt):
+    answers = AttemptQuestion.objects.filter(attempt=attempt)
+    return {
+        "correct_count": answers.filter(
+            status=AttemptQuestion.Status.ANSWERED,
+            is_correct=True,
+        ).count(),
+        "wrong_count": answers.filter(
+            status=AttemptQuestion.Status.ANSWERED,
+            is_correct=False,
+        ).count(),
+        "unanswered_count": answers.filter(
+            status__in=(
+                AttemptQuestion.Status.SKIPPED,
+                AttemptQuestion.Status.TIMED_OUT,
+            )
+        ).count(),
+    }
+
+
+def _advance_attempt(locked_attempt, now):
+    locked_attempt.current_position += 1
+    locked_attempt.save(update_fields=("current_position",))
+    if locked_attempt.current_position > locked_attempt.total_questions:
+        return True
+
+    next_question = AttemptQuestion.objects.select_for_update().get(
+        attempt=locked_attempt,
+        position=locked_attempt.current_position,
+    )
+    start_question_timer(next_question, now)
+    return False
+
+
+def _render_timeout(request, attempt, current):
+    return render(
+        request,
+        "q_quix/timeout_reveal.html",
+        {
+            "attempt": attempt,
+            "current": current,
+            "question": current.question,
+            "question_number": _global_question_number(
+                attempt,
+                current.position,
+            ),
+            "lifetime_stats": _lifetime_question_counts(request.user),
+            **_question_counts(attempt),
+        },
+    )
+
+
+def _render_exam_question(request, attempt, current):
+    expires_at = start_question_timer(current)
+    time_remaining = max(
+        0,
+        int((expires_at - timezone.now()).total_seconds()),
+    )
+    options = [
+        (option, value)
+        for option, value in (
+            ("A", current.question.option_a),
+            ("B", current.question.option_b),
+            ("C", current.question.option_c),
+            ("D", current.question.option_d),
+            ("E", current.question.option_e),
+        )
+        if value.strip()
+    ]
+    return render(
+        request,
+        "q_quix/exam_take.html",
+        {
+            "attempt": attempt,
+            "current": current,
+            "position": current.position,
+            "question_number": _global_question_number(
+                attempt,
+                current.position,
+            ),
+            "question": current.question,
+            "options": options,
+            "time_remaining": time_remaining,
+            "lifetime_stats": _lifetime_question_counts(request.user),
+        },
+    )
 
 
 @login_required
@@ -136,110 +323,178 @@ def exam_take(request, attempt_id):
     )
     if attempt.status != ExamAttempt.Status.IN_PROGRESS:
         return redirect("q_quix:exam_result", attempt_id=attempt.pk)
-    if attempt.expires_at <= timezone.now():
-        attempt = finalize_attempt(attempt, timed_out=True)
+    if attempt.current_position > attempt.total_questions:
+        attempt = finalize_attempt(attempt)
         return redirect("q_quix:exam_result", attempt_id=attempt.pk)
 
-    attempt_questions = list(
-        AttemptQuestion.objects.filter(attempt=attempt)
-        .select_related("question")
-        .order_by("position")
-    )
-    if not attempt_questions:
-        raise Http404("This examination has no questions.")
+    now = timezone.now()
+    expired = False
+    leave = False
+    redirect_to_result = False
+    invalid_answer = False
 
-    try:
-        position = int(request.GET.get("q", "1"))
-    except (TypeError, ValueError):
-        position = 1
-    position = min(max(position, 1), len(attempt_questions))
-    current = attempt_questions[position - 1]
-
-    if request.method == "POST":
-        selected_option = request.POST.get("selected_option", "")
-        valid_options = {
-            option
-            for option, value in (
-                ("A", current.question.option_a),
-                ("B", current.question.option_b),
-                ("C", current.question.option_c),
-                ("D", current.question.option_d),
-                ("E", current.question.option_e),
-            )
-            if value.strip()
-        }
-        if selected_option and selected_option not in valid_options:
-            messages.error(request, "Select a valid answer option.")
+    with transaction.atomic():
+        locked_attempt = ExamAttempt.objects.select_for_update().get(
+            pk=attempt.pk,
+            user=request.user,
+        )
+        if locked_attempt.status != ExamAttempt.Status.IN_PROGRESS:
             return redirect(
-                "q_quix:exam_take",
-                attempt_id=attempt.pk,
+                "q_quix:exam_result",
+                attempt_id=locked_attempt.pk,
             )
-
-        with transaction.atomic():
-            locked_attempt = ExamAttempt.objects.select_for_update().get(
-                pk=attempt.pk,
-                user=request.user,
-            )
-            if locked_attempt.status != ExamAttempt.Status.IN_PROGRESS:
-                return redirect(
-                    "q_quix:exam_result",
-                    attempt_id=locked_attempt.pk,
-                )
-            answer = AttemptQuestion.objects.select_for_update().get(
-                pk=current.pk,
+        if locked_attempt.current_position > locked_attempt.total_questions:
+            redirect_to_result = True
+            current = None
+        else:
+            current = AttemptQuestion.objects.select_for_update().select_related(
+                "question"
+            ).get(
                 attempt=locked_attempt,
+                position=locked_attempt.current_position,
             )
-            answer.selected_option = selected_option
-            answer.answered_at = timezone.now() if selected_option else None
-            answer.save(update_fields=("selected_option", "answered_at"))
+            if request.method == "POST":
+                try:
+                    posted_position = int(request.POST.get("position", ""))
+                except (TypeError, ValueError):
+                    posted_position = None
+                if posted_position != current.position:
+                    return redirect(
+                        "q_quix:exam_take",
+                        attempt_id=locked_attempt.pk,
+                    )
 
-        action = request.POST.get("action", "next")
-        if action == "submit":
-            finalize_attempt(attempt)
-            return redirect("q_quix:exam_result", attempt_id=attempt.pk)
-        if action == "previous":
-            position = max(1, position - 1)
-        elif action == "clear":
-            return redirect(f"{request.path}?q={position}")
-        elif position < len(attempt_questions):
-            position += 1
-        return redirect(f"{request.path}?q={position}")
+                action = request.POST.get("action")
+                if current.status == AttemptQuestion.Status.TIMED_OUT:
+                    if action == "continue":
+                        _advance_attempt(locked_attempt, now)
+                        redirect_to_result = True
+                    else:
+                        expired = True
+                elif current.status != AttemptQuestion.Status.PENDING:
+                    redirect_to_result = _advance_attempt(
+                        locked_attempt,
+                        now,
+                    )
+                else:
+                    expires_at = start_question_timer(current, now)
+                    if expires_at <= now or action == "timeout":
+                        expired = mark_question_timed_out(current, now)
+                        if not expired:
+                            expired = (
+                                current.status
+                                == AttemptQuestion.Status.TIMED_OUT
+                            )
+                    elif action == "leave":
+                        selected_option = request.POST.get(
+                            "selected_option",
+                            "",
+                        )
+                        valid_options = {
+                            option
+                            for option, value in (
+                                ("A", current.question.option_a),
+                                ("B", current.question.option_b),
+                                ("C", current.question.option_c),
+                                ("D", current.question.option_d),
+                                ("E", current.question.option_e),
+                            )
+                            if value.strip()
+                        }
+                        if selected_option and selected_option not in valid_options:
+                            invalid_answer = True
+                        elif selected_option:
+                            current.selected_option = selected_option
+                            current.save(update_fields=("selected_option",))
+                            leave = True
+                        else:
+                            leave = True
+                    elif action == "skip":
+                        current.selected_option = ""
+                        current.is_correct = None
+                        current.status = AttemptQuestion.Status.SKIPPED
+                        current.answered_at = None
+                        current.save(
+                            update_fields=(
+                                "selected_option",
+                                "is_correct",
+                                "status",
+                                "answered_at",
+                            )
+                        )
+                        redirect_to_result = _advance_attempt(
+                            locked_attempt,
+                            now,
+                        )
+                    elif action == "answer":
+                        selected_option = request.POST.get(
+                            "selected_option",
+                            "",
+                        )
+                        valid_options = {
+                            option
+                            for option, value in (
+                                ("A", current.question.option_a),
+                                ("B", current.question.option_b),
+                                ("C", current.question.option_c),
+                                ("D", current.question.option_d),
+                                ("E", current.question.option_e),
+                            )
+                            if value.strip()
+                        }
+                        if selected_option not in valid_options:
+                            invalid_answer = True
+                        else:
+                            current.selected_option = selected_option
+                            current.is_correct = (
+                                selected_option
+                                == current.question.correct_option
+                            )
+                            current.status = AttemptQuestion.Status.ANSWERED
+                            current.answered_at = now
+                            current.save(
+                                update_fields=(
+                                    "selected_option",
+                                    "is_correct",
+                                    "status",
+                                    "answered_at",
+                                )
+                            )
+                            redirect_to_result = _advance_attempt(
+                                locked_attempt,
+                                now,
+                            )
 
-    time_remaining = max(
-        0,
-        int((attempt.expires_at - timezone.now()).total_seconds()),
-    )
-    answers = {
-        answer.position: answer.selected_option
-        for answer in attempt_questions
-        if answer.selected_option
-    }
-    return render(
-        request,
-        "q_quix/exam_take.html",
-        {
-            "attempt": attempt,
-            "attempt_questions": attempt_questions,
-            "current": current,
-            "position": position,
-            "answers": answers,
-            "answered_count": len(answers),
-            "remaining_count": len(attempt_questions) - len(answers),
-            "time_remaining": time_remaining,
-            "question": current.question,
-            "options": [
-                (option, value)
-                for option, value in (
-                    ("A", current.question.option_a),
-                    ("B", current.question.option_b),
-                    ("C", current.question.option_c),
-                    ("D", current.question.option_d),
-                    ("E", current.question.option_e),
-                )
-                if value.strip()
-            ],
-        },
-    )
+    if expired:
+        return _render_timeout(request, attempt, current)
+    if redirect_to_result:
+        if locked_attempt.current_position > locked_attempt.total_questions:
+            finalize_attempt(locked_attempt)
+            return redirect(
+                "q_quix:exam_result",
+                attempt_id=locked_attempt.pk,
+            )
+        return redirect("q_quix:exam_take", attempt_id=locked_attempt.pk)
+    if leave:
+        messages.info(request, "Your progress is saved. Resume the exam anytime.")
+        return redirect("q_quix:home")
+    if invalid_answer:
+        messages.error(request, "Select a valid answer option.")
+        return redirect("q_quix:exam_take", attempt_id=attempt.pk)
+
+    if current.status == AttemptQuestion.Status.TIMED_OUT:
+        return _render_timeout(request, attempt, current)
+    if current.status != AttemptQuestion.Status.PENDING:
+        return redirect("q_quix:exam_take", attempt_id=attempt.pk)
+    if current.question_expires_at and current.question_expires_at <= now:
+        with transaction.atomic():
+            current = AttemptQuestion.objects.select_for_update().select_related(
+                "question"
+            ).get(pk=current.pk)
+            expired = mark_question_timed_out(current, timezone.now())
+        if expired:
+            return _render_timeout(request, attempt, current)
+    return _render_exam_question(request, attempt, current)
 
 
 @login_required
@@ -249,22 +504,59 @@ def exam_result(request, attempt_id):
         pk=attempt_id,
         user=request.user,
     )
+    is_in_progress = attempt.status == ExamAttempt.Status.IN_PROGRESS
     if attempt.status == ExamAttempt.Status.IN_PROGRESS:
-        if attempt.expires_at <= timezone.now():
-            attempt = finalize_attempt(attempt, timed_out=True)
+        if attempt.current_position > attempt.total_questions:
+            attempt = finalize_attempt(attempt)
+            is_in_progress = False
         else:
-            return redirect("q_quix:exam_take", attempt_id=attempt.pk)
+            is_in_progress = True
     attempt_questions = (
         AttemptQuestion.objects.filter(attempt=attempt)
         .select_related("question")
         .order_by("position")
     )
+    if is_in_progress:
+        attempt_questions = attempt_questions.filter(
+            status__in=(
+                AttemptQuestion.Status.ANSWERED,
+                AttemptQuestion.Status.SKIPPED,
+                AttemptQuestion.Status.TIMED_OUT,
+            )
+        )
+    suggested_subjects = []
+    if not is_in_progress:
+        available_subject_ids = Question.objects.filter(
+            is_active=True,
+        ).exclude(
+            pk__in=resolved_question_ids(request.user),
+        ).values("subject_id")
+        suggested_subjects = list(
+            Subject.objects.filter(
+                is_active=True,
+                category__is_active=True,
+                pk__in=available_subject_ids,
+            )
+            .exclude(pk=attempt.subject_id)
+            .select_related("category")
+            .order_by("category__name", "name")
+        )
     return render(
         request,
         "q_quix/exam_result.html",
         {
             "attempt": attempt,
             "attempt_questions": attempt_questions,
+            "leaderboard": leaderboard_positions(attempt),
+            "is_in_progress": is_in_progress,
+            "suggested_subjects": suggested_subjects,
+            "question_number": _global_question_number(
+                attempt,
+                attempt.current_position,
+            ),
+            "question_number_offset": _global_question_number(attempt, 1) - 1,
+            "lifetime_stats": _lifetime_question_counts(request.user),
+            **_question_counts(attempt),
         },
     )
 

@@ -2,11 +2,12 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .exam_engine import (
-    InsufficientQuestions,
     create_attempt,
     finalize_attempt,
+    leaderboard_positions,
 )
 from .forms import ExamSelectionForm, QuestionForm
 from .models import (
@@ -37,8 +38,11 @@ class QQuixCatalogueTests(TestCase):
             slug="mathematics",
         )
 
-    def test_questions_require_a_subject(self):
-        form = QuestionForm(
+    def test_questions_require_subject_and_default_to_thirty_seconds(self):
+        form = QuestionForm()
+        self.assertEqual(form.fields["time_limit_seconds"].initial, 30)
+
+        invalid_form = QuestionForm(
             data={
                 "text": "Which option is correct?",
                 "option_a": "A",
@@ -46,11 +50,11 @@ class QQuixCatalogueTests(TestCase):
                 "option_c": "C",
                 "option_d": "D",
                 "correct_option": "A",
+                "time_limit_seconds": "30",
             }
         )
-
-        self.assertFalse(form.is_valid())
-        self.assertIn("subject", form.errors)
+        self.assertFalse(invalid_form.is_valid())
+        self.assertIn("subject", invalid_form.errors)
 
     def test_option_e_is_optional_unless_it_is_the_answer(self):
         question = Question(
@@ -63,6 +67,7 @@ class QQuixCatalogueTests(TestCase):
             correct_option="D",
         )
         question.full_clean()
+        self.assertEqual(question.time_limit_seconds, 30)
 
         question.correct_option = "E"
         with self.assertRaises(ValidationError) as raised:
@@ -94,11 +99,24 @@ class QQuixCatalogueTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.category.name)
+        self.assertNotContains(response, "10-question exam")
         subject_rows = response.context["selection_data"]["subjects"]
         self.assertEqual(
             subject_rows,
             [{"id": self.subject.pk, "category_id": self.category.pk}],
         )
+
+    def test_normal_users_do_not_see_staff_controls_on_q_quix_home(self):
+        user = get_user_model().objects.create_user(
+            username="ordinary-home-user",
+            password="test-password",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("q_quix:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Manage Q-Quix")
 
 
 class QQuixStaffManagementTests(TestCase):
@@ -167,12 +185,14 @@ class QQuixStaffManagementTests(TestCase):
                 "option_c": "C",
                 "option_d": "D",
                 "correct_option": "B",
+                "time_limit_seconds": "30",
             },
         )
         self.assertEqual(question_response.status_code, 302)
         question = Question.objects.get()
         self.assertEqual(question.subject, subject)
         self.assertEqual(question.created_by, self.staff)
+        self.assertEqual(question.time_limit_seconds, 30)
         self.assertFalse(question.is_active)
 
     def test_staff_share_dashboard_and_can_see_content_creators(self):
@@ -199,6 +219,10 @@ class QQuixStaffManagementTests(TestCase):
         self.assertContains(category_list, other_staff.username)
 
     def test_staff_pages_render_and_preview_answer_is_protected(self):
+        self.assertContains(
+            self.client.get(reverse("q_quix:home")),
+            "Manage Q-Quix",
+        )
         for url in (
             reverse("q_quix:staff_dashboard"),
             reverse(
@@ -273,112 +297,559 @@ class QQuixExamFlowTests(TestCase):
         )
         self.client.force_login(self.user)
 
-    def add_questions(self, count=10, *, active=True):
+    def add_questions(self, count=3, *, subject=None, time_limit=30):
+        subject = subject or self.subject
         return [
             Question.objects.create(
-                subject=self.subject,
+                subject=subject,
                 text=f"What is {index} + 1?",
                 option_a="Correct",
                 option_b="Wrong",
                 option_c="Wrong",
                 option_d="Wrong",
                 correct_option="A",
-                is_active=active,
+                is_active=True,
+                time_limit_seconds=time_limit,
             )
             for index in range(count)
         ]
 
-    def test_exam_is_blocked_until_subject_has_ten_active_questions(self):
-        self.add_questions(9)
-        response = self.client.post(
+    def start_exam(self, category=None, subject=None):
+        return self.client.post(
             reverse("q_quix:exam_start"),
             {
-                "category": self.category.pk,
-                "subject": self.subject.pk,
+                "category": (category or self.category).pk,
+                "subject": (subject or self.subject).pk,
             },
         )
+
+    def test_exam_uses_all_active_questions_without_showing_a_total(self):
+        self.add_questions(3)
+        response = self.start_exam()
+
+        attempt = ExamAttempt.objects.get()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(attempt.total_questions, 3)
+        exam_page = self.client.get(
+            reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        )
+        self.assertEqual(exam_page.status_code, 200)
+        self.assertContains(exam_page, "Question 1")
+        self.assertNotContains(exam_page, "of 3")
+        self.assertContains(exam_page, "Time for this question")
+        self.assertContains(exam_page, "Correct 0")
+
+    def test_user_can_start_with_one_active_question(self):
+        self.add_questions(1)
+
+        response = self.start_exam()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ExamAttempt.objects.get().total_questions, 1)
+
+    def test_start_requires_at_least_one_active_question(self):
+        response = self.start_exam()
 
         self.assertEqual(response.status_code, 400)
         self.assertFalse(ExamAttempt.objects.exists())
         self.assertContains(
             response,
-            "At least 10 are needed",
+            "There are no active questions",
             status_code=400,
         )
 
-    def test_user_can_start_and_complete_ten_question_exam(self):
-        self.add_questions()
-        response = self.client.post(
-            reverse("q_quix:exam_start"),
+    def test_answered_skipped_and_timed_out_questions_are_not_reused_for_life(self):
+        used_questions = self.add_questions(3)
+        previous_attempt = create_attempt(self.user, self.subject)
+        previous_answers = list(
+            AttemptQuestion.objects.filter(
+                attempt=previous_attempt,
+            ).order_by("position")
+        )
+        previous_answers[0].status = AttemptQuestion.Status.ANSWERED
+        previous_answers[0].selected_option = "A"
+        previous_answers[0].answered_at = timezone.now()
+        previous_answers[0].save(
+            update_fields=("status", "selected_option", "answered_at")
+        )
+        previous_answers[1].status = AttemptQuestion.Status.SKIPPED
+        previous_answers[1].save(update_fields=("status",))
+        previous_answers[2].status = AttemptQuestion.Status.TIMED_OUT
+        previous_answers[2].save(update_fields=("status",))
+        finalize_attempt(previous_attempt)
+
+        remaining_question = self.add_questions(1)[0]
+        next_attempt = create_attempt(self.user, self.subject)
+
+        self.assertEqual(next_attempt.total_questions, 1)
+        self.assertEqual(
+            AttemptQuestion.objects.get(attempt=next_attempt).question,
+            remaining_question,
+        )
+        self.assertEqual(
             {
-                "category": self.category.pk,
-                "subject": self.subject.pk,
+                answer.question_id
+                for answer in AttemptQuestion.objects.filter(
+                    attempt=next_attempt,
+                )
+            }
+            & {question.pk for question in used_questions},
+            set(),
+        )
+
+    def test_question_numbers_and_totals_continue_across_attempts(self):
+        self.add_questions(4)
+        previous_attempt = create_attempt(self.user, self.subject)
+        previous_answers = list(
+            AttemptQuestion.objects.filter(
+                attempt=previous_attempt,
+            ).order_by("position")
+        )
+        previous_answers[0].status = AttemptQuestion.Status.ANSWERED
+        previous_answers[0].selected_option = "A"
+        previous_answers[0].answered_at = timezone.now()
+        previous_answers[0].save(
+            update_fields=("status", "selected_option", "answered_at")
+        )
+        previous_answers[1].status = AttemptQuestion.Status.ANSWERED
+        previous_answers[1].selected_option = "B"
+        previous_answers[1].answered_at = timezone.now()
+        previous_answers[1].save(
+            update_fields=("status", "selected_option", "answered_at")
+        )
+        previous_answers[2].status = AttemptQuestion.Status.SKIPPED
+        previous_answers[2].save(update_fields=("status",))
+        previous_answers[3].status = AttemptQuestion.Status.TIMED_OUT
+        previous_answers[3].save(update_fields=("status",))
+        finalize_attempt(previous_attempt)
+        self.add_questions(2)
+
+        start_response = self.start_exam()
+        attempt = ExamAttempt.objects.get(
+            user=self.user,
+            status=ExamAttempt.Status.IN_PROGRESS,
+        )
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        first_question_page = self.client.get(take_url)
+
+        self.assertEqual(start_response.status_code, 302)
+        self.assertContains(first_question_page, "Question 5")
+        self.assertEqual(
+            first_question_page.context["lifetime_stats"],
+            {
+                "answered_count": 2,
+                "correct_count": 1,
+                "wrong_count": 1,
+                "unanswered_count": 2,
             },
         )
 
-        attempt = ExamAttempt.objects.get()
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(attempt.subject, self.subject)
-        self.assertEqual(attempt.attempt_questions.count(), 10)
+        self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "answer",
+                "selected_option": "A",
+            },
+        )
+        next_question_page = self.client.get(take_url)
 
-        take_url = reverse(
-            "q_quix:exam_take",
+        self.assertContains(next_question_page, "Question 6")
+        self.assertEqual(
+            next_question_page.context["lifetime_stats"],
+            {
+                "answered_count": 3,
+                "correct_count": 2,
+                "wrong_count": 1,
+                "unanswered_count": 2,
+            },
+        )
+
+    def test_active_attempt_resumes_same_path_at_current_question(self):
+        self.add_questions(2)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+
+        leave_response = self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "leave",
+                "selected_option": "A",
+            },
+        )
+        self.assertEqual(leave_response.status_code, 302)
+        self.assertEqual(leave_response.url, reverse("q_quix:home"))
+        home_page = self.client.get(reverse("q_quix:home"))
+        result_url = reverse(
+            "q_quix:exam_result",
             kwargs={"attempt_id": attempt.pk},
         )
-        exam_page = self.client.get(take_url)
-        self.assertEqual(exam_page.status_code, 200)
-        self.assertContains(exam_page, "Question 1 of 10")
+        self.assertContains(home_page, "View progress and results")
+        self.assertContains(home_page, result_url)
 
-        first_question = attempt.attempt_questions.get(position=1)
-        answer_response = self.client.post(
-            f"{take_url}?q=1",
-            {"selected_option": "A", "action": "next"},
-        )
-        first_question.refresh_from_db()
-        self.assertEqual(answer_response.status_code, 302)
-        self.assertEqual(first_question.selected_option, "A")
+        resume_response = self.start_exam()
 
-        submit_response = self.client.post(
-            f"{take_url}?q=10",
-            {"action": "submit", "selected_option": "B"},
-        )
+        self.assertEqual(resume_response.status_code, 302)
+        self.assertEqual(resume_response.url, take_url)
+        self.assertEqual(ExamAttempt.objects.count(), 1)
         attempt.refresh_from_db()
-        self.assertEqual(submit_response.status_code, 302)
-        self.assertEqual(attempt.status, ExamAttempt.Status.SUBMITTED)
-        self.assertEqual(attempt.correct_answers, 1)
-        self.assertEqual(attempt.wrong_answers, 1)
-        self.assertEqual(attempt.unanswered_questions, 8)
-        result_response = self.client.get(
+        self.assertEqual(attempt.subject, self.subject)
+        self.assertEqual(attempt.current_position, 1)
+        exam_page = self.client.get(take_url)
+        self.assertContains(exam_page, 'value="A"')
+
+    def test_home_links_to_the_latest_completed_exam_result(self):
+        self.add_questions(1)
+        attempt = self.complete_attempt(self.user, self.subject, 1)
+
+        home_page = self.client.get(reverse("q_quix:home"))
+
+        self.assertContains(home_page, "View latest exam results")
+        self.assertContains(
+            home_page,
             reverse(
                 "q_quix:exam_result",
                 kwargs={"attempt_id": attempt.pk},
-            )
+            ),
         )
-        self.assertEqual(result_response.status_code, 200)
-        self.assertContains(result_response, "Review answers")
 
-    def test_exam_engine_uses_only_active_questions(self):
-        self.add_questions(10, active=False)
+    def test_different_path_marks_current_unanswered_and_switches_question_stream(self):
+        self.add_questions(13)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
 
-        with self.assertRaises(InsufficientQuestions) as raised:
-            create_attempt(self.user, self.subject)
-        self.assertEqual(raised.exception.available, 0)
-        self.assertFalse(ExamAttempt.objects.exists())
+        for position in range(1, 11):
+            answer_response = self.client.post(
+                take_url,
+                {
+                    "position": str(position),
+                    "action": "answer",
+                    "selected_option": "A",
+                },
+            )
+            self.assertEqual(answer_response.status_code, 302)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.current_position, 11)
 
-    def test_finalizing_an_attempt_scores_each_answer(self):
-        self.add_questions()
-        attempt = create_attempt(self.user, self.subject)
+        leave_response = self.client.post(
+            take_url,
+            {
+                "position": "11",
+                "action": "leave",
+                "selected_option": "A",
+            },
+        )
+        self.assertEqual(leave_response.status_code, 302)
+
+        another_category = ExamCategory.objects.create(
+            name="Another category",
+            slug="another-category",
+        )
+        another_subject = Subject.objects.create(
+            category=another_category,
+            name="Science",
+            slug="science",
+        )
+        self.add_questions(2, subject=another_subject)
+        resume_response = self.start_exam(another_category, another_subject)
+
+        self.assertEqual(resume_response.status_code, 302)
+        self.assertEqual(resume_response.url, take_url)
+        self.assertEqual(ExamAttempt.objects.count(), 1)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.subject, another_subject)
+        self.assertEqual(attempt.current_position, 12)
+        self.assertEqual(attempt.total_questions, 13)
+
+        unanswered = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=11,
+        )
+        self.assertEqual(unanswered.status, AttemptQuestion.Status.SKIPPED)
+        self.assertEqual(unanswered.selected_option, "")
+        self.assertEqual(
+            AttemptQuestion.objects.filter(
+                attempt=attempt,
+                position__gt=11,
+                question__subject=self.subject,
+            ).count(),
+            0,
+        )
+        self.assertEqual(
+            AttemptQuestion.objects.filter(
+                attempt=attempt,
+                position__gte=12,
+                question__subject=another_subject,
+            ).count(),
+            2,
+        )
+        exam_page = self.client.get(take_url)
+        self.assertContains(exam_page, "Question 12")
+
+    def test_result_url_shows_live_progress_and_returns_to_current_question(self):
+        self.add_questions(3)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        result_url = reverse(
+            "q_quix:exam_result",
+            kwargs={"attempt_id": attempt.pk},
+        )
+        self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "answer",
+                "selected_option": "A",
+            },
+        )
+        unanswered_question = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=2,
+        ).question
+
+        progress_page = self.client.get(result_url)
+
+        self.assertEqual(progress_page.status_code, 200)
+        self.assertContains(progress_page, "Exam progress")
+        self.assertContains(progress_page, "Continue exam")
+        self.assertEqual(progress_page.context["correct_count"], 1)
+        self.assertEqual(
+            list(
+                progress_page.context["attempt_questions"].values_list(
+                    "position",
+                    flat=True,
+                )
+            ),
+            [1],
+        )
+        self.assertNotContains(progress_page, unanswered_question.text)
+        self.assertContains(self.client.get(take_url), "Question 2")
+
+    def test_completed_exam_suggests_another_active_subject(self):
+        self.add_questions(1)
+        suggested_category = ExamCategory.objects.create(
+            name="Next category",
+            slug="next-category",
+        )
+        suggested_subject = Subject.objects.create(
+            category=suggested_category,
+            name="Science",
+            slug="science",
+        )
+        self.add_questions(1, subject=suggested_subject)
+        empty_category = ExamCategory.objects.create(
+            name="Empty category",
+            slug="empty-category",
+        )
+        Subject.objects.create(
+            category=empty_category,
+            name="Unavailable subject",
+            slug="unavailable-subject",
+        )
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "answer",
+                "selected_option": "A",
+            },
+        )
+        result_url = reverse(
+            "q_quix:exam_result",
+            kwargs={"attempt_id": attempt.pk},
+        )
+
+        result_page = self.client.get(result_url)
+
+        self.assertEqual(result_page.status_code, 200)
+        self.assertContains(result_page, "Continue with another subject")
+        self.assertEqual(
+            [
+                subject.pk
+                for subject in result_page.context["suggested_subjects"]
+            ],
+            [suggested_subject.pk],
+        )
+        self.assertContains(result_page, suggested_category.name)
+
+        start_response = self.client.post(
+            reverse("q_quix:exam_start"),
+            {
+                "category": suggested_category.pk,
+                "subject": suggested_subject.pk,
+            },
+        )
+        next_attempt = ExamAttempt.objects.get(
+            user=self.user,
+            status=ExamAttempt.Status.IN_PROGRESS,
+        )
+        self.assertEqual(start_response.status_code, 302)
+        self.assertEqual(next_attempt.subject, suggested_subject)
+
+    def test_timeout_reveals_answer_and_continues_to_next_question(self):
+        self.add_questions(2, time_limit=30)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        current = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=attempt.current_position,
+        )
+        current.question_expires_at = timezone.now()
+        current.save(update_fields=("question_expires_at",))
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+
+        timeout_page = self.client.get(take_url)
+
+        self.assertEqual(timeout_page.status_code, 200)
+        self.assertContains(timeout_page, "Time is up")
+        self.assertContains(
+            timeout_page,
+            f"Correct answer: {current.question.correct_option}",
+        )
+        current.refresh_from_db()
+        self.assertEqual(current.status, AttemptQuestion.Status.TIMED_OUT)
+
+        next_response = self.client.post(
+            take_url,
+            {"position": str(current.position), "action": "continue"},
+        )
+        attempt.refresh_from_db()
+        self.assertEqual(next_response.status_code, 302)
+        self.assertEqual(attempt.current_position, current.position + 1)
+
+    def test_wrong_skipped_and_timed_out_answers_are_locked_and_reviewable(self):
+        self.add_questions(3)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+
+        response = self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "answer",
+                "selected_option": "B",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        response = self.client.post(
+            take_url,
+            {"position": "2", "action": "skip"},
+        )
+        self.assertEqual(response.status_code, 302)
+
+        last_question = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=3,
+        )
+        last_question.question_expires_at = timezone.now()
+        last_question.save(update_fields=("question_expires_at",))
+        timeout_page = self.client.get(take_url)
+        self.assertContains(timeout_page, "The answer is shown below")
+
+        response = self.client.post(
+            take_url,
+            {"position": "3", "action": "continue"},
+        )
+        self.assertEqual(response.status_code, 302)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.status, ExamAttempt.Status.SUBMITTED)
+        self.assertEqual(attempt.correct_answers, 0)
+        self.assertEqual(attempt.wrong_answers, 1)
+        self.assertEqual(attempt.unanswered_questions, 2)
+
+        result_url = reverse("q_quix:exam_result", kwargs={"attempt_id": attempt.pk})
+        result_page = self.client.get(result_url)
+        self.assertEqual(result_page.status_code, 200)
+        self.assertContains(result_page, "Wrong")
+        self.assertContains(result_page, "Unanswered")
+        self.assertContains(result_page, "Correct answer:")
+        self.assertNotContains(result_page, "Edit answer")
+
+    def test_leaderboards_rank_subject_category_and_overall_cumulative_accuracy(self):
+        self.add_questions(2)
+        my_attempt = self.complete_attempt(self.user, self.subject, 1)
+        other_user = get_user_model().objects.create_user(
+            username="higher-scoring-student",
+            password="test-password",
+        )
+        self.complete_attempt(other_user, self.subject, 2)
+
+        positions = leaderboard_positions(my_attempt)
+
+        for scope in ("subject", "category", "overall"):
+            self.assertEqual(positions[scope]["rank"], 2)
+            self.assertEqual(positions[scope]["participants"], 2)
+            self.assertEqual(positions[scope]["label"], "2nd")
+
+    def test_mixed_attempt_leaderboards_use_each_questions_subject(self):
+        self.add_questions(2)
+        another_category = ExamCategory.objects.create(
+            name="Another category",
+            slug="another-category",
+        )
+        another_subject = Subject.objects.create(
+            category=another_category,
+            name="Science",
+            slug="science",
+        )
+        self.add_questions(2, subject=another_subject)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+
+        self.start_exam(another_category, another_subject)
+        for position, selected_option in ((2, "A"), (3, "B")):
+            response = self.client.post(
+                take_url,
+                {
+                    "position": str(position),
+                    "action": "answer",
+                    "selected_option": selected_option,
+                },
+            )
+            self.assertEqual(response.status_code, 302)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.status, ExamAttempt.Status.SUBMITTED)
+        self.assertEqual(attempt.subject, another_subject)
+
+        other_user = get_user_model().objects.create_user(
+            username="higher-scoring-science-student",
+            password="test-password",
+        )
+        self.complete_attempt(other_user, another_subject, 2)
+
+        positions = leaderboard_positions(attempt)
+
+        for scope in ("subject", "category", "overall"):
+            self.assertEqual(positions[scope]["rank"], 2)
+            self.assertEqual(positions[scope]["participants"], 2)
+
+    def complete_attempt(self, user, subject, correct_count):
+        attempt = create_attempt(user, subject)
         answers = list(
             AttemptQuestion.objects.filter(attempt=attempt).order_by("position")
         )
-        answers[0].selected_option = "A"
-        answers[0].save(update_fields=("selected_option",))
-        answers[1].selected_option = "B"
-        answers[1].save(update_fields=("selected_option",))
-
-        result = finalize_attempt(attempt)
-
-        self.assertEqual(result.status, ExamAttempt.Status.SUBMITTED)
-        self.assertEqual(result.correct_answers, 1)
-        self.assertEqual(result.wrong_answers, 1)
-        self.assertEqual(result.unanswered_questions, 8)
+        for index, answer in enumerate(answers):
+            answer.selected_option = (
+                answer.question.correct_option
+                if index < correct_count
+                else (
+                    "B"
+                    if answer.question.correct_option != "B"
+                    else "A"
+                )
+            )
+            answer.status = AttemptQuestion.Status.ANSWERED
+            answer.answered_at = timezone.now()
+            answer.save(
+                update_fields=("selected_option", "status", "answered_at")
+            )
+        return finalize_attempt(attempt)
