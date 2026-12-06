@@ -1,0 +1,132 @@
+from django import forms
+
+from .models import ExamCategory, Question, Subject
+
+
+def _category_id(value):
+    value = getattr(value, "pk", value)
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class StaffModelForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs["class"] = (
+                    "h-4 w-4 rounded border-gray-300 text-indigo-600 "
+                    "focus:ring-indigo-500"
+                )
+            else:
+                field.widget.attrs["class"] = (
+                    "mt-1 block w-full rounded-lg border border-gray-300 "
+                    "bg-white px-3 py-2 text-gray-900 shadow-sm "
+                    "focus:border-indigo-500 focus:outline-none "
+                    "focus:ring-2 focus:ring-indigo-200"
+                )
+
+
+class ExamCategoryForm(StaffModelForm):
+    class Meta:
+        model = ExamCategory
+        fields = ("name", "slug", "description", "is_active")
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class SubjectForm(StaffModelForm):
+    class Meta:
+        model = Subject
+        fields = ("category", "name", "slug", "description", "is_active")
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class QuestionForm(StaffModelForm):
+    class Meta:
+        model = Question
+        fields = (
+            "subject",
+            "text",
+            "image",
+            "option_a",
+            "option_b",
+            "option_c",
+            "option_d",
+            "option_e",
+            "correct_option",
+            "explanation",
+            "is_active",
+        )
+        widgets = {
+            "text": forms.Textarea(attrs={"rows": 4}),
+            "option_a": forms.Textarea(attrs={"rows": 2}),
+            "option_b": forms.Textarea(attrs={"rows": 2}),
+            "option_c": forms.Textarea(attrs={"rows": 2}),
+            "option_d": forms.Textarea(attrs={"rows": 2}),
+            "option_e": forms.Textarea(attrs={"rows": 2}),
+            "explanation": forms.Textarea(attrs={"rows": 3}),
+        }
+        help_texts = {
+            "option_e": "Optional. Leave blank for four-option questions.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["subject"].queryset = Subject.objects.select_related(
+            "category"
+        )
+        self.fields["subject"].label_from_instance = (
+            lambda subject: f"{subject.category.name} - {subject.name}"
+        )
+
+
+class ExamSelectionForm(forms.Form):
+    category = forms.ModelChoiceField(
+        queryset=ExamCategory.objects.filter(is_active=True),
+        empty_label="Choose an examination category",
+        label="Category",
+    )
+    subject = forms.ModelChoiceField(
+        queryset=Subject.objects.filter(
+            is_active=True,
+            category__is_active=True,
+        ).select_related("category"),
+        empty_label="Choose a subject",
+        label="Subject",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        category_id = _category_id(
+            self.data.get("category") or self.initial.get("category")
+        )
+        if category_id:
+            self.fields["subject"].queryset = Subject.objects.filter(
+                category_id=category_id,
+                is_active=True,
+                category__is_active=True,
+            ).select_related("category")
+        for field in self.fields.values():
+            field.widget.attrs["class"] = (
+                "mt-1 block w-full rounded-lg border border-gray-300 "
+                "bg-white px-3 py-2 text-gray-900 shadow-sm "
+                "focus:border-indigo-500 focus:outline-none "
+                "focus:ring-2 focus:ring-indigo-200"
+            )
+        self.fields["subject"].label_from_instance = (
+            lambda subject: subject.name
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        category = cleaned_data.get("category")
+        subject = cleaned_data.get("subject")
+        if category and subject and subject.category_id != category.pk:
+            self.add_error("subject", "Choose a subject in this category.")
+        return cleaned_data

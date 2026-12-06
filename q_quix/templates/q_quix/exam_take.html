@@ -1,0 +1,106 @@
+{% extends "q_quix/flow_base.html" %}
+
+{% block title %}Examination | Q-Quix{% endblock %}
+
+{% block brand %}
+    <span class="flex items-center gap-3">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+        </span>
+        <span>
+            <strong class="block text-lg">Q-Quix Examination</strong>
+            <span class="text-xs text-slate-500">{{ attempt.subject.category.name }} · {{ attempt.subject.name }}</span>
+        </span>
+    </span>
+{% endblock %}
+
+{% block header_actions %}
+    <div class="text-right">
+        <span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Time left</span>
+        <strong id="exam-timer" class="font-mono text-lg text-indigo-700" data-seconds="{{ time_remaining }}">--:--</strong>
+    </div>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-slate-600">Question {{ position }} of {{ attempt.total_questions }}</p>
+        <p class="text-sm text-slate-600">{{ answered_count }} answered · {{ remaining_count }} remaining</p>
+    </div>
+    <div class="mb-4 flex flex-wrap gap-2" aria-label="Question navigation">
+        {% for attempt_item in attempt_questions %}
+            <a href="{% url 'q_quix:exam_take' attempt.pk %}?q={{ attempt_item.position }}"
+               class="flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-semibold {% if attempt_item.position == position %}border-indigo-600 bg-indigo-600 text-white{% elif attempt_item.selected_option %}border-emerald-300 bg-emerald-50 text-emerald-800{% else %}border-slate-300 bg-white text-slate-600{% endif %}">
+                {{ attempt_item.position }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <form method="post" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" id="exam-form">
+        {% csrf_token %}
+        <fieldset>
+            <legend class="text-lg font-semibold leading-7">{{ question.text|linebreaksbr }}</legend>
+            {% if question.image %}
+                <img src="{{ question.image.url }}" alt="Question illustration" class="mt-5 max-h-80 rounded-xl border border-slate-200 object-contain">
+            {% endif %}
+            <div class="mt-6 space-y-3">
+                {% for option, text in options %}
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 hover:border-indigo-400">
+                        <input type="radio" name="selected_option" value="{{ option }}"
+                               {% if current.selected_option == option %}checked{% endif %}
+                               class="mt-1 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span><strong>{{ option }}.</strong> {{ text|linebreaksbr }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+            <button type="submit" name="action" value="previous" {% if position == 1 %}disabled{% endif %}
+                    class="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 enabled:hover:bg-slate-50 disabled:opacity-40">
+                Previous
+            </button>
+            <button type="submit" name="action" value="clear"
+                    class="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+                Clear answer
+            </button>
+            {% if position < attempt.total_questions %}
+                <button type="submit" name="action" value="next"
+                        class="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">
+                    Save and next
+                </button>
+            {% else %}
+                <button type="submit" name="action" value="submit"
+                        onclick="return confirm('Submit this examination? You cannot change answers after submission.')"
+                        class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
+                    Submit examination
+                </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+<script>
+(() => {
+    const timer = document.getElementById("exam-timer");
+    const form = document.getElementById("exam-form");
+    if (!timer || !form) return;
+    let remaining = Number(timer.dataset.seconds || 0);
+    const render = () => {
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+        timer.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        if (remaining <= 0) {
+            const submit = document.createElement("input");
+            submit.type = "hidden";
+            submit.name = "action";
+            submit.value = "submit";
+            form.appendChild(submit);
+            form.submit();
+            return;
+        }
+        remaining -= 1;
+        window.setTimeout(render, 1000);
+    };
+    render();
+})();
+</script>
+{% endblock %}

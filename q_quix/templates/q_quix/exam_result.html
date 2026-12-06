@@ -1,0 +1,41 @@
+{% extends "q_quix/flow_base.html" %}
+
+{% block title %}Examination results | Q-Quix{% endblock %}
+
+{% block content %}
+<section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <p class="text-sm font-semibold uppercase tracking-wide text-indigo-700">Examination result</p>
+    <h1 class="mt-2 text-2xl font-bold">{{ attempt.subject.category.name }} · {{ attempt.subject.name }}</h1>
+    <p class="mt-1 text-sm text-slate-500">Completed {{ attempt.submitted_at|date:"N j, Y, P" }}</p>
+    {% if attempt.status == "timed_out" %}
+        <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Time expired; your examination was submitted automatically.</p>
+    {% endif %}
+    <div class="mt-6 grid gap-3 sm:grid-cols-4">
+        <div class="rounded-xl bg-slate-50 p-4"><span class="text-xs text-slate-500">Questions</span><strong class="mt-1 block text-2xl">{{ attempt.total_questions }}</strong></div>
+        <div class="rounded-xl bg-emerald-50 p-4"><span class="text-xs text-emerald-800">Correct</span><strong class="mt-1 block text-2xl text-emerald-800">{{ attempt.correct_answers }}</strong></div>
+        <div class="rounded-xl bg-rose-50 p-4"><span class="text-xs text-rose-800">Incorrect</span><strong class="mt-1 block text-2xl text-rose-800">{{ attempt.wrong_answers }}</strong></div>
+        <div class="rounded-xl bg-amber-50 p-4"><span class="text-xs text-amber-800">Unanswered</span><strong class="mt-1 block text-2xl text-amber-800">{{ attempt.unanswered_questions }}</strong></div>
+    </div>
+    <p class="mt-5 text-lg font-semibold">Accuracy: {{ attempt.accuracy_percent|floatformat:2 }}%</p>
+    <a href="{% url 'q_quix:home' %}" class="mt-5 inline-flex rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700">
+        Back to examinations
+    </a>
+</section>
+
+<section class="mt-6 space-y-4">
+    <h2 class="text-xl font-bold">Review answers</h2>
+    {% for item in attempt_questions %}
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="font-semibold">{{ forloop.counter }}. {{ item.question.text|linebreaksbr }}</p>
+            <p class="mt-2 text-sm {% if item.is_correct %}text-emerald-700{% elif item.selected_option %}text-rose-700{% else %}text-amber-700{% endif %}">
+                Your answer: {{ item.selected_option|default:"Not answered" }}
+                {% if item.selected_option and item.is_correct %}· Correct{% elif item.selected_option %}· Incorrect{% endif %}
+            </p>
+            <p class="mt-1 text-sm font-medium text-slate-700">Correct answer: {{ item.question.correct_option }}</p>
+            {% if item.question.explanation %}
+                <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.question.explanation|linebreaksbr }}</p>
+            {% endif %}
+        </article>
+    {% endfor %}
+</section>
+{% endblock %}

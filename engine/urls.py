@@ -7,6 +7,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path("admin/", admin.site.urls ),
+    path("q-quix/", include(("q_quix.urls", "q_quix"), namespace="q_quix")),
     path("", include("base_app.urls")), 
     path('accounts/', include('allauth.urls')),
     path("legal/", include("legal.urls")),

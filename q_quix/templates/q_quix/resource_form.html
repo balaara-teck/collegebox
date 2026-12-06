@@ -1,0 +1,42 @@
+{% extends "q_quix/staff_base.html" %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} {{ resource_singular }} | Q-Quix Staff{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <a href="{% url 'q_quix:staff_resource_list' resource %}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
+        <i class="fa-solid fa-arrow-left mr-1" aria-hidden="true"></i>
+        Back to {{ resource_title|lower }}
+    </a>
+    <p class="mt-6 text-sm font-semibold uppercase tracking-wide text-indigo-700">Q-Quix content</p>
+    <h1 class="mt-2 text-2xl font-bold">{% if is_edit %}Edit{% else %}Add{% endif %} {{ resource_singular|lower }}</h1>
+    <form method="post" enctype="multipart/form-data" class="mt-6 space-y-5">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="rounded-lg bg-rose-50 p-4 text-sm text-rose-800">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+            <div>
+                <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-800">
+                    {{ field.label }}
+                </label>
+                <div class="mt-1">{{ field }}</div>
+                {% if field.help_text %}
+                    <p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>
+                {% endif %}
+                {% for error in field.errors %}
+                    <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+            <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700">
+                Save {{ resource_singular|lower }}
+            </button>
+            <a href="{% url 'q_quix:staff_resource_list' resource %}" class="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}

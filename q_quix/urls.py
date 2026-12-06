@@ -1,0 +1,47 @@
+from django.urls import path
+
+from . import views
+
+
+app_name = "q_quix"
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("exam/start/", views.start_exam, name="exam_start"),
+    path(
+        "exam/<uuid:attempt_id>/",
+        views.exam_take,
+        name="exam_take",
+    ),
+    path(
+        "exam/<uuid:attempt_id>/result/",
+        views.exam_result,
+        name="exam_result",
+    ),
+    path("staff/", views.staff_dashboard, name="staff_dashboard"),
+    path(
+        "staff/manage/<slug:resource>/",
+        views.resource_list,
+        name="staff_resource_list",
+    ),
+    path(
+        "staff/manage/<slug:resource>/new/",
+        views.resource_create,
+        name="staff_resource_create",
+    ),
+    path(
+        "staff/manage/<slug:resource>/<int:pk>/edit/",
+        views.resource_update,
+        name="staff_resource_update",
+    ),
+    path(
+        "staff/questions/<int:pk>/preview/",
+        views.question_preview,
+        name="staff_question_preview",
+    ),
+    path(
+        "staff/questions/<int:pk>/toggle/",
+        views.question_toggle,
+        name="staff_question_toggle",
+    ),
+]
