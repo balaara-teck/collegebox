@@ -68,6 +68,9 @@
 
         <!-- Tailwind CSS -->
         <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = { darkMode: "class" };
+        </script>
 
         <!-- Google Fonts -->
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
@@ -84,7 +87,7 @@
     <!-- sidebar -->
     <aside
       id="sidebar"
-      class="hidden z-20 lg:block w-64 bg-gray-200 dark:bg-gray-800 border-r dark:border-gray-700 fixed h-screen overflow-y-auto p-6 shrink-0"
+      class="hidden z-30 lg:z-20 lg:block w-64 bg-gray-200 dark:bg-gray-800 border-r dark:border-gray-700 fixed top-0 left-0 h-screen overflow-y-auto p-6 shrink-0"
     >
     <!-- class="w-64 min-w-64 shrink-0 h-screen overflow-y-auto" -->
         <!-- Menu Heading -->
@@ -340,6 +343,13 @@
     </aside>
 
     <button
+      id="sidebarBackdrop"
+      type="button"
+      class="hidden fixed inset-0 z-20 bg-slate-950/50 lg:hidden"
+      aria-label="Close navigation menu"
+    ></button>
+
+    <button
       id="sidebarDesktopToggle"
       type="button"
       aria-controls="sidebar"
@@ -392,12 +402,14 @@
               type="text"
               name="q"
               placeholder="Search..."
-              class="bg-gray-100 w-100 md:w-48 lg:w-64 px-3 py-2 rounded-l-md border border-gray-300 dark:border-gray-700 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              aria-label="Search CollegeBox"
+              class="bg-gray-100 w-40 lg:w-64 min-w-0 flex-1 px-3 py-2 rounded-l-md border border-gray-300 dark:border-gray-700 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
             />
             <button
               type="submit"
               class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-r-md"
+              aria-label="Submit search"
             >
               <svg
                 class="w-5 h-5"
@@ -443,7 +455,9 @@
           <!-- Theme Toggle (always visible) -->
           <button
             id="theme-toggle"
-            class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-gray-200ml-2 mr-1"
+            type="button"
+            aria-label="Toggle dark mode"
+            class="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-gray-200 ml-2 mr-1"
           >
             <svg
               class="w-5 h-5"
@@ -464,7 +478,11 @@
             <!-- search toggler -->
             <button
               id="search-toggle"
-              class="dark:text-gray-300 p-1"
+              type="button"
+              aria-label="Open search"
+              aria-controls="search-form"
+              aria-expanded="false"
+              class="inline-flex min-h-11 min-w-11 items-center justify-center dark:text-gray-300 p-1"
             >
               <svg
                 class="w-6 h-6"
@@ -483,9 +501,13 @@
             <!-- sidebar toggler -->
             <button
               id="sidebarToggle"
-              class="p-1 font-bold border border-gray-300 dark:border-gray-600 rounded dark:text-gray-300"
+              type="button"
+              aria-controls="sidebar"
+              aria-expanded="false"
+              aria-label="Open navigation menu"
+              class="inline-flex min-h-11 min-w-11 items-center justify-center p-1 font-bold border border-gray-300 dark:border-gray-600 rounded dark:text-gray-300"
             >
-              <i id="sidebarIcon" class="text-xl leading-none font-bold"></i>
+              <i id="sidebarIcon" class="fas fa-bars text-lg" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -661,6 +683,7 @@
       const sidebar = document.getElementById("sidebar");
       const btn = document.getElementById("sidebarToggle");
       const icon = document.getElementById("sidebarIcon");
+      const sidebarBackdrop = document.getElementById("sidebarBackdrop");
       const desktopBtn = document.getElementById("sidebarDesktopToggle");
       const desktopIcon = document.getElementById("sidebarDesktopIcon");
       const mainWrapper = document.getElementById("main-wrapper");
@@ -672,7 +695,7 @@
         : false;
 
       function setIcon(open) {
-        icon.textContent = open ? "✕" : "Menu"; // ✕ = Close, ☰ = Menu
+        icon.className = open ? "fas fa-times text-lg" : "fas fa-bars text-lg";
         btn.setAttribute("aria-expanded", String(open));
         btn.setAttribute("aria-label", open ? "Close sidebar" : "Open sidebar");
       }
@@ -684,6 +707,8 @@
         navbar.classList.toggle("lg:w-[calc(100%-16rem)]", isDesktop && sidebarOpen);
         navbar.classList.toggle("lg:left-64", isDesktop && sidebarOpen);
         navbar.classList.toggle("lg:left-0", isDesktop && !sidebarOpen);
+        sidebarBackdrop.classList.toggle("hidden", isDesktop || !sidebarOpen);
+        document.body.classList.toggle("overflow-hidden", !isDesktop && sidebarOpen);
         document.documentElement.classList.toggle(
           "desktop-sidebar-collapsed",
           isDesktop && !sidebarOpen
@@ -709,6 +734,10 @@
       btn.addEventListener("click", toggleSidebar);
 
       desktopBtn.addEventListener("click", toggleSidebar);
+      sidebarBackdrop.addEventListener("click", () => {
+        sidebarOpen = false;
+        applySidebarState();
+      });
 
       window.addEventListener("resize", () => {
         const nowDesktop = window.innerWidth >= lgBreakpoint;
@@ -730,6 +759,13 @@
           }
         })
       );
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !isDesktop && sidebarOpen) {
+          sidebarOpen = false;
+          applySidebarState();
+        }
+      });
       applySidebarState();
     </script>
 
@@ -737,6 +773,25 @@
     <script>
       const searchToggle = document.getElementById("search-toggle");
       const searchForm = document.getElementById("search-form");
+
+      function closeMobileSearch() {
+        searchForm.classList.add("hidden");
+        searchForm.classList.remove(
+          "absolute",
+          "top-16",
+          "left-4",
+          "right-4",
+          "bg-white",
+          "dark:bg-gray-800",
+          "p-2",
+          "rounded-md",
+          "z-50",
+          "shadow-lg",
+          "flex"
+        );
+        searchToggle.setAttribute("aria-expanded", "false");
+        searchToggle.setAttribute("aria-label", "Open search");
+      }
 
       searchToggle.addEventListener("click", () => {
         if (searchForm.classList.contains("hidden")) {
@@ -752,25 +807,26 @@
             "rounded-md",
             "z-50",
             "shadow-lg",
-            "flex",
-            "w-full"
+            "flex"
           );
+          searchToggle.setAttribute("aria-expanded", "true");
+          searchToggle.setAttribute("aria-label", "Close search");
+          searchForm.querySelector('input[name="q"]').focus();
         } else {
-          searchForm.classList.add("hidden");
-          searchForm.classList.remove(
-            "absolute",
-            "top-16",
-            "left-4",
-            "right-4",
-            "bg-white",
-            "dark:bg-gray-800",
-            "p-2",
-            "rounded-md",
-            "z-50",
-            "shadow-lg",
-            "flex",
-            "w-full"
-          );
+          closeMobileSearch();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && searchToggle.getAttribute("aria-expanded") === "true") {
+          closeMobileSearch();
+          searchToggle.focus();
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (window.innerWidth >= 1024 && searchToggle.getAttribute("aria-expanded") === "true") {
+          closeMobileSearch();
         }
       });
     </script>

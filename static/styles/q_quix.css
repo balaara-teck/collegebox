@@ -1,0 +1,288 @@
+html.dark {
+    color-scheme: dark;
+}
+
+body.q-quix {
+    overflow-wrap: break-word;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.q-quix-theme-toggle {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    color: #334155;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.q-quix-theme-toggle:hover {
+    background: #e2e8f0;
+}
+
+.q-quix-theme-toggle:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+}
+
+html.dark body.q-quix {
+    background-color: #0f172a;
+    color: #e2e8f0;
+}
+
+html.dark body.q-quix [class~="bg-white"] {
+    background-color: #1e293b;
+}
+
+html.dark body.q-quix [class~="bg-slate-50"],
+html.dark body.q-quix [class~="bg-gray-50"] {
+    background-color: #111827;
+}
+
+html.dark body.q-quix [class~="bg-slate-100"],
+html.dark body.q-quix [class~="bg-gray-100"] {
+    background-color: #334155;
+}
+
+html.dark body.q-quix [class~="bg-indigo-50"] {
+    background-color: #1e1b4b;
+}
+
+html.dark body.q-quix [class~="bg-emerald-50"] {
+    background-color: #064e3b;
+}
+
+html.dark body.q-quix [class~="bg-rose-50"] {
+    background-color: #4c0519;
+}
+
+html.dark body.q-quix [class~="bg-amber-50"] {
+    background-color: #451a03;
+}
+
+html.dark body.q-quix [class~="text-slate-900"],
+html.dark body.q-quix [class~="text-gray-900"] {
+    color: #f1f5f9;
+}
+
+html.dark body.q-quix [class~="text-slate-800"],
+html.dark body.q-quix [class~="text-slate-700"],
+html.dark body.q-quix [class~="text-gray-800"],
+html.dark body.q-quix [class~="text-gray-700"] {
+    color: #e2e8f0;
+}
+
+html.dark body.q-quix [class~="text-slate-600"],
+html.dark body.q-quix [class~="text-gray-600"] {
+    color: #cbd5e1;
+}
+
+html.dark body.q-quix [class~="text-slate-500"],
+html.dark body.q-quix [class~="text-gray-500"] {
+    color: #94a3b8;
+}
+
+html.dark body.q-quix [class~="text-slate-400"],
+html.dark body.q-quix [class~="text-gray-400"] {
+    color: #a1a1aa;
+}
+
+html.dark body.q-quix [class~="text-indigo-950"],
+html.dark body.q-quix [class~="text-indigo-900"],
+html.dark body.q-quix [class~="text-indigo-800"] {
+    color: #c7d2fe;
+}
+
+html.dark body.q-quix [class~="text-indigo-700"],
+html.dark body.q-quix [class~="text-indigo-600"] {
+    color: #a5b4fc;
+}
+
+html.dark body.q-quix [class~="text-emerald-950"],
+html.dark body.q-quix [class~="text-emerald-800"],
+html.dark body.q-quix [class~="text-emerald-700"] {
+    color: #a7f3d0;
+}
+
+html.dark body.q-quix [class~="text-rose-800"],
+html.dark body.q-quix [class~="text-rose-700"] {
+    color: #fecdd3;
+}
+
+html.dark body.q-quix [class~="text-amber-800"],
+html.dark body.q-quix [class~="text-amber-700"] {
+    color: #fde68a;
+}
+
+html.dark body.q-quix [class~="border-slate-100"],
+html.dark body.q-quix [class~="border-slate-200"],
+html.dark body.q-quix [class~="border-slate-300"],
+html.dark body.q-quix [class~="border-gray-200"],
+html.dark body.q-quix [class~="border-gray-300"] {
+    border-color: #475569;
+}
+
+html.dark body.q-quix [class~="border-indigo-200"],
+html.dark body.q-quix [class~="border-indigo-300"] {
+    border-color: #4338ca;
+}
+
+html.dark body.q-quix [class~="border-amber-200"],
+html.dark body.q-quix [class~="border-amber-300"] {
+    border-color: #92400e;
+}
+
+html.dark body.q-quix [class~="border-emerald-300"] {
+    border-color: #047857;
+}
+
+html.dark body.q-quix [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+    border-color: #334155;
+}
+
+html.dark body.q-quix [class~="hover:bg-slate-50"]:hover,
+html.dark body.q-quix [class~="hover:bg-slate-100"]:hover {
+    background-color: #334155;
+}
+
+html.dark body.q-quix [class~="hover:bg-indigo-100"]:hover {
+    background-color: #312e81;
+}
+
+html.dark body.q-quix input:not([type="radio"]):not([type="checkbox"]),
+html.dark body.q-quix select,
+html.dark body.q-quix textarea {
+    border-color: #475569;
+    background-color: #1e293b;
+    color: #e2e8f0;
+}
+
+html.dark body.q-quix input::placeholder,
+html.dark body.q-quix textarea::placeholder {
+    color: #94a3b8;
+}
+
+html.dark body.q-quix input:focus,
+html.dark body.q-quix select:focus,
+html.dark body.q-quix textarea:focus {
+    outline-color: #818cf8;
+}
+
+html.dark .q-quix-theme-toggle {
+    border-color: #475569;
+    background: #1e293b;
+    color: #e2e8f0;
+}
+
+html.dark .q-quix-theme-toggle:hover {
+    background: #334155;
+}
+
+@media (max-width: 640px) {
+    body.q-quix header > div {
+        gap: 0.75rem;
+    }
+
+    body.q-quix-flow header > div > a,
+    body.q-quix-flow header > div > span {
+        min-width: 0;
+        flex: 1 1 12rem;
+    }
+
+    body.q-quix-flow header > div > div {
+        flex: 1 1 auto;
+        justify-content: space-between;
+    }
+
+    body.q-quix-flow main,
+    body.q-quix-staff main {
+        padding: 1.25rem 1rem;
+    }
+
+    body.q-quix-flow main > div,
+    body.q-quix-staff main > div {
+        min-width: 0;
+    }
+
+    #exam-lifetime-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        line-height: 1.5;
+    }
+
+    #exam-lifetime-stats span {
+        margin-right: 0;
+    }
+
+    #exam-form {
+        padding: 1rem;
+    }
+
+    #exam-form label {
+        min-height: 2.75rem;
+    }
+
+    #exam-form > div:last-child {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #exam-form > div:last-child > button,
+    #exam-form > div:last-child > div > button {
+        min-height: 2.75rem;
+    }
+
+    #exam-form > div:last-child > div {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.q-quix-staff header > div > div {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    body.q-quix-staff nav > div {
+        gap: 0.25rem;
+    }
+
+    body.q-quix-staff form.mb-5 {
+        max-width: none;
+    }
+
+    body.q-quix-staff section > div > div.flex.gap-2 {
+        flex-wrap: wrap;
+    }
+
+    body.q-quix-staff .divide-y > div {
+        align-items: flex-start;
+    }
+
+    body.q-quix button,
+    body.q-quix-staff input,
+    body.q-quix-staff select,
+    body.q-quix-staff textarea {
+        font-size: 1rem;
+    }
+
+    body.q-quix-staff input,
+    body.q-quix-staff select,
+    body.q-quix-staff textarea {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    body.q-quix-flow header > div > div {
+        width: 100%;
+    }
+
+    #exam-form > div:last-child > div {
+        grid-template-columns: 1fr;
+    }
+}

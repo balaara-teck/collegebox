@@ -548,6 +548,148 @@ html.dark body .site-footer button:hover {
       color: #60a5fa;
 }
 
+@media (max-width: 1023px) {
+  #main-wrapper {
+    min-width: 0;
+  }
+
+  #main-navbar > div {
+    min-height: 3.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  #sidebar {
+    top: 0;
+    left: 0;
+    width: min(86vw, 20rem);
+    height: 100vh;
+    height: 100dvh;
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s ease;
+  }
+
+  #sidebar:not(.hidden) {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  #sidebarBackdrop:not(.hidden) {
+    display: block;
+  }
+
+  #sidebar .sidebar-link {
+    min-height: 2.75rem;
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  #main-wrapper > main {
+    margin-top: 4.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .navbar-brand span {
+    font-size: 1.2rem;
+  }
+
+  #main-navbar > div {
+    gap: 0.25rem;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  #theme-toggle,
+  #search-toggle,
+  #sidebarToggle {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  #theme-toggle {
+    margin: 0;
+  }
+
+  #search-form.absolute {
+    top: calc(100% + 0.5rem);
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.75rem;
+  }
+
+  html.dark #search-form.absolute {
+    border-color: #4b5563;
+  }
+
+  #search-form input[name="q"] {
+    min-width: 0;
+    flex: 1;
+    width: auto;
+    border-radius: 0.5rem;
+  }
+
+  #search-form button[type="submit"] {
+    min-height: 2.75rem;
+    border-radius: 0.5rem;
+  }
+
+  .floating-btn {
+    right: 1rem;
+    bottom: 1rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .floating-share-btn {
+    right: 1rem;
+    bottom: 4.75rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .share-options-float {
+    right: 0.75rem;
+    bottom: 8.25rem;
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar-brand span {
+    font-size: 0.95rem;
+  }
+
+  #main-navbar > div {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+  }
+
+  #theme-toggle,
+  #search-toggle,
+  #sidebarToggle {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  #main-navbar .navbar-brand .avatar {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+}
+
 @media (min-width: 1024px) {
   html.desktop-sidebar-collapsed #sidebar {
     display: none !important;

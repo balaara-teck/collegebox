@@ -26,7 +26,7 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm font-semibold text-slate-700">Question {{ question_number }}</p>
         <div class="flex flex-wrap items-center gap-4">
-            <div class="text-xs font-semibold" aria-live="polite">
+            <div id="exam-lifetime-stats" class="text-xs font-semibold" aria-live="polite">
                 <span class="mr-2 uppercase tracking-wide text-slate-500">Since joining Q-Quix:</span>
                 <span class="mr-2 text-indigo-700">Answered {{ lifetime_stats.answered_count }}</span>
                 <span class="mr-2 text-emerald-700">Correct {{ lifetime_stats.correct_count }}</span>
