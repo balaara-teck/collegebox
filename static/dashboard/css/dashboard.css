@@ -450,6 +450,96 @@ td {
     padding: 10px;
 }
 
+/* Dashboard uploads */
+
+.dashboard-messages {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.dashboard-message {
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.dashboard-message.success {
+    background: #e3f8ed;
+    color: #147d4b;
+}
+
+.dashboard-message.error {
+    background: #ffe9e9;
+    color: #a83232;
+}
+
+.upload-page-panel {
+    max-width: 900px;
+}
+
+.upload-form {
+    display: grid;
+    gap: 15px;
+}
+
+.upload-field label {
+    display: block;
+    margin-bottom: 6px;
+    color: #45546a;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.upload-field input:not([type="hidden"]),
+.upload-field select,
+.upload-field textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid #d8dee8;
+    border-radius: 7px;
+    background: #fff;
+    color: #263247;
+    font: inherit;
+    font-size: 13px;
+}
+
+.upload-field input[type="file"] {
+    padding: 7px;
+}
+
+.upload-field small {
+    display: block;
+    margin-top: 5px;
+    color: #8490a2;
+    font-size: 11px;
+}
+
+.field-error,
+.form-errors {
+    display: block;
+    margin-top: 5px;
+    color: #b42318;
+    font-size: 11px;
+}
+
+.upload-submit {
+    justify-self: start;
+    padding: 11px 15px;
+    border: 0;
+    border-radius: 7px;
+    background: #2586e6;
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.upload-submit:hover {
+    background: #176fca;
+}
+
 /* Responsive */
 
 @media (max-width: 1100px) {

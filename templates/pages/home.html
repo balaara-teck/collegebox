@@ -42,6 +42,9 @@
             if (localStorage.getItem("nightMode") === "true") {
                 document.documentElement.classList.add("dark");
             }
+            if (localStorage.getItem("subjectsExpanded") === "true") {
+                document.documentElement.classList.add("subjects-expanded");
+            }
         </script>
 
         <!-- Page Title -->
@@ -78,9 +81,9 @@
     <!-- sidebar -->
     <aside
       id="sidebar"
-      class="hidden z-20 lg:block w-64 bg-gray-200 dark:bg-gray-800 border-r dark:border-gray-700 fixed h-screen overflow-y-auto p-6"
+      class="hidden z-20 lg:block w-64 bg-gray-200 dark:bg-gray-800 border-r dark:border-gray-700 fixed h-screen overflow-y-auto p-6 shrink-0"
     >
-    
+    <!-- class="w-64 min-w-64 shrink-0 h-screen overflow-y-auto" -->
         <!-- Menu Heading -->
         <h2
           class="text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-2 bg-gray-100 dark:bg-gray-900 rounded-md mb-2 border-l-4 border-blue-500 dark:text-gray-300"
@@ -333,10 +336,22 @@
 {% endif %}
     </aside>
 
+    <button
+      id="sidebarDesktopToggle"
+      type="button"
+      aria-controls="sidebar"
+      aria-expanded="true"
+      aria-label="Close sidebar"
+      class="hidden lg:flex fixed top-4 left-[13rem] z-30 h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-700 shadow-sm transition hover:bg-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+    >
+      <i id="sidebarDesktopIcon" class="fas fa-chevron-left" aria-hidden="true"></i>
+    </button>
+
     <!-- Main Content Wrapper -->
-    <div class="flex-1 lg:ml-64">
+    <div id="main-wrapper" class="flex-1 lg:ml-64">
       <!-- Navbar -->
       <nav
+        id="main-navbar"
         class="bg-gray-200 dark:bg-gray-800 shadow-sm fixed top-0 w-full lg:w-[calc(100%-16rem)] lg:left-64 z-10"
       >
         <div
@@ -365,6 +380,11 @@
             id="search-form"
           >
             {% csrf_token %}
+            <input
+              type="hidden"
+              name="scope"
+              value="{% if request.resolver_match.url_name == 'all_action_research' or request.resolver_match.url_name == 'field_topic' or request.resolver_match.kwargs.status == 'action_research' %}action_research{% elif request.resolver_match.url_name == 'all_lesson_plan' or request.resolver_match.kwargs.status == 'lesson_plan' %}lesson_plan{% else %}all{% endif %}"
+            />
             <input
               type="text"
               name="q"
@@ -495,49 +515,71 @@
 
 
         {% block content %} {% endblock %}
-        <footer>
-
-          <div class="mt-8 pt-6 border-t border-gray-200 dark:border-slate-700">
-
-              <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-4">
-                  Legal & Policies
-              </h3>
-
-              <div class="flex flex-wrap gap-x-5 gap-y-3 text-sm">
-
-                  <a href="{% url 'legal:policy' 'terms' %}"
-                    class="text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                      Terms & Conditions
-                  </a>
-
-                  <a href="{% url 'legal:policy' 'privacy' %}"
-                    class="text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                      Privacy Policy
-                  </a>
-
-                  <a href="{% url 'legal:policy' 'cookies' %}"
-                    class="text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                      Cookie Policy
-                  </a>
-
-                  <a href="{% url 'legal:policy' 'copyright' %}"
-                    class="text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                      Copyright Policy
-                  </a>
-
-                  <a href="{% url 'legal:policy' 'refunds' %}"
-                    class="text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                      Refund Policy
-                  </a>
-
-                  <a href="{% url 'legal:policy' 'disclaimer' %}"
-                    class="text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                      Educational Disclaimer
-                  </a>
-
+        <footer class="site-footer mt-10 border-t border-gray-200 dark:border-gray-700 ">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-3 py-10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              <div class="sm:col-span-2">
+                <a href="{% url 'home' %}" class="inline-flex items-center gap-3">
+                  <img
+                    src="{% static 'imagery/image.png' %}"
+                    alt="CollegeBox"
+                    class="w-10 h-10 rounded-full object-cover"
+                  />
+                  <span class="text-xl font-bold">
+                    <span class="text-red-500">College</span><span class="text-blue-600">Box</span>
+                  </span>
+                </a>
+                <p class="mt-4 max-w-md text-sm leading-6">
+                  Educational resources and digital services to support students,
+                  teacher trainees, teachers, schools, and education professionals.
+                </p>
               </div>
-          </div>
 
+              <div>
+                <h2 class="text-sm font-semibold ">Explore</h2>
+                <ul class="mt-4 space-y-3 text-sm">
+                  <li><a href="{% url 'all_action_research' %}" class=" hover:text-blue-600 dark:hover:text-blue-400">Action Research</a></li>
+                  <li><a href="{% url 'all_lesson_plan' %}" class=" hover:text-blue-600 dark:hover:text-blue-400">Lesson Plans</a></li>
+                  <li><a href="{% url 'all_topics' %}" class=" hover:text-blue-600 dark:hover:text-blue-400">Research Topics</a></li>
+                  <li><a href="{% url 'my_store' %}" class=" hover:text-blue-600 dark:hover:text-blue-400">My Store</a></li>
+                </ul>
+              </div>
+
+              <div>
+                <h2 class="text-sm font-semibold">Get in touch</h2>
+                <ul class="mt-4 space-y-3 text-sm ">
+                  <li class="flex items-start gap-2">
+                    <i class="fas fa-envelope mt-1" aria-hidden="true"></i>
+                    <a href="mailto:ar4tts@gmail.com" class="hover:text-blue-600 dark:hover:text-blue-400">ar4tts@gmail.com</a>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <i class="fab fa-whatsapp mt-1 text-green-600 dark:text-green-400" aria-hidden="true"></i>
+                    <button type="button" onclick="ChatOnWhatsApp()" class="text-left hover:text-blue-600 dark:hover:text-blue-400">+233 274 216 832</button>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <i class="fas fa-map-marker-alt mt-1 text-blue-600 dark:text-blue-400" aria-hidden="true"></i>
+                    <span>Online | Offuman Wench, Ghana</span>
+                  </li>
+                  <li><a href="{% url 'contact' %}" class="inline-flex items-center gap-2 font-semibold text-blue-600 dark:text-blue-400 hover:underline">Contact us <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="mt-8 border-t border-gray-200 dark:border-gray-700 pt-6">
+              <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Legal & Policies</h2>
+              <nav aria-label="Legal policies" class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                <a href="{% url 'legal:policy' 'terms' %}" class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">Terms & Conditions</a>
+                <a href="{% url 'legal:policy' 'privacy' %}" class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">Privacy Policy</a>
+                <a href="{% url 'legal:policy' 'cookies' %}" class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">Cookie Policy</a>
+                <a href="{% url 'legal:policy' 'copyright' %}" class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">Copyright Policy</a>
+                <a href="{% url 'legal:policy' 'refunds' %}" class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">Refund Policy</a>
+                <a href="{% url 'legal:policy' 'disclaimer' %}" class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">Educational Disclaimer</a>
+              </nav>
+              <p class="mt-5 text-xs text-gray-500 dark:text-gray-400">
+                &copy; {% now "Y" %} CollegeBox. All rights reserved.
+              </p>
+            </div>
+          </div>
         </footer>
       </main>
 
@@ -616,36 +658,67 @@
       const sidebar = document.getElementById("sidebar");
       const btn = document.getElementById("sidebarToggle");
       const icon = document.getElementById("sidebarIcon");
+      const desktopBtn = document.getElementById("sidebarDesktopToggle");
+      const desktopIcon = document.getElementById("sidebarDesktopIcon");
+      const mainWrapper = document.getElementById("main-wrapper");
+      const navbar = document.getElementById("main-navbar");
       const lgBreakpoint = 1024; // Tailwind’s lg = 1024 px
+      let isDesktop = window.innerWidth >= lgBreakpoint;
+      let sidebarOpen = isDesktop;
 
       function setIcon(open) {
         icon.textContent = open ? "✕" : "Menu"; // ✕ = Close, ☰ = Menu
+        btn.setAttribute("aria-expanded", String(open));
+        btn.setAttribute("aria-label", open ? "Close sidebar" : "Open sidebar");
+      }
+
+      function applySidebarState() {
+        sidebar.classList.toggle("hidden", !sidebarOpen);
+        sidebar.classList.toggle("lg:block", isDesktop && sidebarOpen);
+        mainWrapper.classList.toggle("lg:ml-64", isDesktop && sidebarOpen);
+        navbar.classList.toggle("lg:w-[calc(100%-16rem)]", isDesktop && sidebarOpen);
+        navbar.classList.toggle("lg:left-64", isDesktop && sidebarOpen);
+        navbar.classList.toggle("lg:left-0", isDesktop && !sidebarOpen);
+        desktopBtn.classList.toggle("left-[13rem]", sidebarOpen);
+        desktopBtn.classList.toggle("left-0", !sidebarOpen);
+        desktopBtn.setAttribute("aria-expanded", String(sidebarOpen));
+        desktopBtn.setAttribute("aria-label", sidebarOpen ? "Close sidebar" : "Open sidebar");
+        desktopIcon.className = sidebarOpen
+          ? "fas fa-chevron-left"
+          : "fas fa-chevron-right";
+        setIcon(sidebarOpen);
       }
 
       // manual toggle
       btn.addEventListener("click", () => {
-        const isHidden = sidebar.classList.toggle("hidden");
-        setIcon(!isHidden);
+        sidebarOpen = !sidebarOpen;
+        applySidebarState();
       });
 
-      // auto‑adjust on load / resize
-      function syncSidebar() {
-        const desktop = window.innerWidth >= lgBreakpoint;
-        sidebar.classList.toggle("hidden", !desktop); // hide on mobile
-        setIcon(desktop); // desktop shows ✕ (can close), mobile shows ☰
-      }
-      window.addEventListener("resize", syncSidebar);
-      window.addEventListener("DOMContentLoaded", syncSidebar);
+      desktopBtn.addEventListener("click", () => {
+        sidebarOpen = !sidebarOpen;
+        applySidebarState();
+      });
+
+      window.addEventListener("resize", () => {
+        const nowDesktop = window.innerWidth >= lgBreakpoint;
+        if (nowDesktop !== isDesktop) {
+          isDesktop = nowDesktop;
+          sidebarOpen = nowDesktop;
+        }
+        applySidebarState();
+      });
 
       // optional: hide after clicking a link on small screens
       document.querySelectorAll("#sidebar .sidebar-link").forEach((link) =>
         link.addEventListener("click", () => {
           if (window.innerWidth < lgBreakpoint) {
-            sidebar.classList.add("hidden");
-            setIcon(false);
+            sidebarOpen = false;
+            applySidebarState();
           }
         })
       );
+      applySidebarState();
     </script>
 
     <!-- Search Toggle Script -->
@@ -835,20 +908,43 @@
       }
     });
     </script>
-      <!-- Dropdown JavaScript -->
-    <script>
-      function toggleSubjects() {
-          const dropdown = document.getElementById('subjectsDropdown');
-          const arrow = document.getElementById('subjectsArrow');
-          const button = document.getElementById('subjectsToggle');
+      <!-- Dropdown JavaScript for subjects -->
+    
 
-          dropdown.classList.toggle('hidden');
-          arrow.classList.toggle('rotate-180');
+<script>
+    function toggleSubjects() {
+        const dropdown = document.getElementById('subjectsDropdown');
+        const arrow = document.getElementById('subjectsArrow');
+        const button = document.getElementById('subjectsToggle');
 
-          const isExpanded = !dropdown.classList.contains('hidden');
-          button.setAttribute('aria-expanded', isExpanded);
-      }
-    </script>
+        const isExpanded = dropdown.classList.contains('hidden');
+
+        dropdown.classList.toggle('hidden', !isExpanded);
+        arrow.classList.toggle('rotate-180', isExpanded);
+        document.documentElement.classList.toggle('subjects-expanded', isExpanded);
+
+        button.setAttribute('aria-expanded', isExpanded);
+
+        localStorage.setItem('subjectsExpanded', isExpanded);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const dropdown = document.getElementById('subjectsDropdown');
+        const arrow = document.getElementById('subjectsArrow');
+        const button = document.getElementById('subjectsToggle');
+
+        const isExpanded =
+            localStorage.getItem('subjectsExpanded') === 'true';
+
+        dropdown.classList.toggle('hidden', !isExpanded);
+        arrow.classList.toggle('rotate-180', isExpanded);
+        document.documentElement.classList.toggle('subjects-expanded', isExpanded);
+
+        button.setAttribute('aria-expanded', isExpanded);
+    });
+</script>
+
+
 
     <!-- =========================================
      SERVICES display

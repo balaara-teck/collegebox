@@ -29,29 +29,19 @@
         <div class="menu-label">MENU</div>
 
         <nav>
-            <a href="{% url 'dashboard' %}" class="nav-link active">
+            <a href="{% url 'dashboard' %}" class="nav-link{% if active_page == 'dashboard' %} active{% endif %}">
                 <i class="fas fa-chart-pie"></i>
                 Dashboard
             </a>
 
-            <a href="/admin/base_app/actionresearchmodel/" class="nav-link">
-                <i class="fas fa-file-alt"></i>
-                Research Documents
+            <a href="{% url 'upload_action_research' %}" class="nav-link{% if active_page == 'upload_action_research' %} active{% endif %}">
+                <i class="fas fa-upload"></i>
+                Upload Research
             </a>
 
-            <a href="/admin/base_app/lessonplanmodel/" class="nav-link">
+            <a href="{% url 'upload_lesson_plan' %}" class="nav-link{% if active_page == 'upload_lesson_plan' %} active{% endif %}">
                 <i class="fas fa-book"></i>
-                Lesson Plans
-            </a>
-
-            <a href="/admin/auth/user/" class="nav-link">
-                <i class="fas fa-users"></i>
-                Users
-            </a>
-
-            <a href="/admin/" class="nav-link">
-                <i class="fas fa-sliders-h"></i>
-                Administration
+                Upload Lesson Plan
             </a>
         </nav>
 
@@ -78,15 +68,60 @@
 
         <header class="topbar">
             <div>
-                <h1>Dashboard</h1>
-                <p>Welcome back, {{ request.user.username }}. Here's what's happening.</p>
+                <h1>{% if upload_form %}{{ upload_title }}{% else %}Dashboard{% endif %}</h1>
+                <p>
+                    {% if upload_form %}
+                        {{ upload_description }}
+                    {% else %}
+                        Welcome back, {{ request.user.username }}. Here's what's happening.
+                    {% endif %}
+                </p>
             </div>
 
-            <a href="/admin/" class="admin-button">
-                <i class="fas fa-cog"></i>
-                Admin Panel
+            <a href="{% url 'home' %}" class="admin-button">
+                <i class="fas fa-external-link-alt"></i>
+                View Website
             </a>
         </header>
+
+        {% if messages %}
+            <div class="dashboard-messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="dashboard-message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if upload_form %}
+            <section class="panel upload-page-panel" aria-label="{{ upload_title }}">
+                <div class="panel-heading">
+                    <div>
+                        <h3>{{ upload_title }}</h3>
+                        <p>{{ upload_description }}</p>
+                    </div>
+                    <i class="fas {% if active_page == 'upload_action_research' %}fa-file-alt{% else %}fa-book{% endif %} heading-icon"></i>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" class="upload-form">
+                    {% csrf_token %}
+                    {% if upload_form.non_field_errors %}
+                        <div class="form-errors">{{ upload_form.non_field_errors }}</div>
+                    {% endif %}
+                    {% for field in upload_form %}
+                        <div class="upload-field">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="upload-submit">
+                        <i class="fas fa-upload"></i>
+                        {{ upload_button_label }}
+                    </button>
+                </form>
+            </section>
+        {% else %}
 
         <!-- Statistics -->
         <section class="stats-grid">
@@ -241,8 +276,8 @@
                     <h3>Recent Research Uploads</h3>
                     <p>The latest research documents added to the platform</p>
                 </div>
-                <a href="/admin/base_app/actionresearchmodel/" class="view-all">
-                    View all <i class="fas fa-arrow-right"></i>
+                <a href="{% url 'upload_action_research' %}" class="view-all">
+                    Upload <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
 
@@ -291,8 +326,8 @@
                     <h3>Recent Lesson Plans</h3>
                     <p>Recently uploaded teaching resources</p>
                 </div>
-                <a href="/admin/base_app/lessonplanmodel/" class="view-all">
-                    View all <i class="fas fa-arrow-right"></i>
+                <a href="{% url 'upload_lesson_plan' %}" class="view-all">
+                    Upload <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
 
@@ -336,8 +371,10 @@
             </div>
         </section>
 
+        {% endif %}
+
         <footer class="footer">
-            &copy; {% now "Y" %} Action Research. All rights reserved.
+            &copy; {% now "Y" %} CollegeBox. All rights reserved.
         </footer>
 
     </main>

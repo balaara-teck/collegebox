@@ -5,7 +5,7 @@ import random
 import mimetypes
 import uuid
 import requests
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -14,7 +14,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core import serializers
 from django.db import transaction
-from django.db.models import Q, Count
+from django.db.models import CharField, F, Q, Count
+from django.db.models.functions import Cast
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -25,7 +26,11 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.shortcuts import render, redirect
-from .forms import CompleteProfileForm
+from .forms import (
+    ActionResearchUploadForm,
+    CompleteProfileForm,
+    LessonPlanUploadForm,
+)
 
 
 @login_required
@@ -125,9 +130,65 @@ def dashboard(request):
 
         'recent_research': recent_research,
         'recent_lesson_plans': recent_lesson_plans,
+        'active_page': 'dashboard',
     }
 
     return render(request, 'dashboard/research_lesson_dashboard.html', context)
+
+
+@staff_member_required
+def upload_action_research(request):
+    form = ActionResearchUploadForm()
+
+    if request.method == "POST":
+        form = ActionResearchUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Action research uploaded successfully.")
+            return redirect("upload_action_research")
+        messages.error(request, "Please correct the action research form errors.")
+
+    return render(
+        request,
+        "dashboard/research_lesson_dashboard.html",
+        {
+            "upload_form": form,
+            "upload_title": "Upload Action Research",
+            "upload_description": "Add a research document to CollegeBox.",
+            "upload_button_label": "Upload Research",
+            "active_page": "upload_action_research",
+        },
+    )
+
+
+@staff_member_required
+def upload_lesson_plan(request):
+    form = LessonPlanUploadForm()
+
+    if request.method == "POST":
+        form = LessonPlanUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            lesson_plan = form.save(commit=False)
+            lesson_plan.uploaded_by = (
+                request.user.get_full_name() or request.user.get_username()
+            )
+            lesson_plan.save()
+            messages.success(request, "Lesson plan uploaded successfully.")
+            return redirect("upload_lesson_plan")
+        messages.error(request, "Please correct the lesson plan form errors.")
+
+    return render(
+        request,
+        "dashboard/research_lesson_dashboard.html",
+        {
+            "upload_form": form,
+            "upload_title": "Upload Lesson Plan",
+            "upload_description": "Add a lesson plan with its teaching details.",
+            "upload_button_label": "Upload Lesson Plan",
+            "active_page": "upload_lesson_plan",
+        },
+    )
+
 
 def home(request):
      return render(request, "pages/index.html")
@@ -137,30 +198,56 @@ def custom_404_view(request, exception=None):
 
 handler404 = custom_404_view
 
+def search_model_fields(model, query):
+    annotations = {}
+    search_filter = Q()
+
+    for index, field in enumerate(model._meta.concrete_fields):
+        if field.is_relation:
+            continue
+
+        annotation_name = f"_search_field_{index}"
+        annotations[annotation_name] = Cast(
+            F(field.name),
+            output_field=CharField(),
+        )
+        search_filter |= Q(**{f"{annotation_name}__icontains": query})
+
+        if field.get_internal_type() == "DecimalField":
+            try:
+                decimal_query = Decimal(query)
+            except InvalidOperation:
+                pass
+            else:
+                if decimal_query.is_finite():
+                    search_filter |= Q(**{field.name: decimal_query})
+
+        if field.get_internal_type() == "BooleanField":
+            boolean_query = {"true": True, "false": False}.get(query.casefold())
+            if boolean_query is not None:
+                search_filter |= Q(**{field.name: boolean_query})
+
+    return model.objects.annotate(**annotations).filter(search_filter)
+
+
 def search_files(request, category=""):
 
     # Get search term from category link or search form
     query = category or request.POST.get('q', '').strip()
+    scope = request.POST.get('scope', 'all')
+    if scope not in {'all', 'action_research', 'lesson_plan'}:
+        scope = 'all'
 
     if not query:
         return redirect('home')
 
-    # Search Action Research
-    uploaded_files = ActionResearchModel.objects.filter(
-        Q(topic__icontains=query) |
-        Q(researcher__icontains=query) |
-        Q(subject__icontains=query)
-    )
+    uploaded_files = ActionResearchModel.objects.none()
+    if scope in {'all', 'action_research'}:
+        uploaded_files = search_model_fields(ActionResearchModel, query)
 
-    # Search Lesson Plans
-    lesson_plans = LessonPlanModel.objects.filter(
-        Q(subject__icontains=query) |
-        Q(class_level__icontains=query) |
-        Q(term__icontains=query) |
-        Q(strand__icontains=query) |
-        Q(sub_strand__icontains=query) 
-        
-    )
+    lesson_plans = LessonPlanModel.objects.none()
+    if scope in {'all', 'lesson_plan'}:
+        lesson_plans = search_model_fields(LessonPlanModel, query)
 
     return render(request, "pages/search_results.html", {
         "query": query,
@@ -904,9 +991,9 @@ def lesson_plan_detail(request, pk):
     return render(request, "pages/file_detail.html", context)
 
 
-@authentication_required(
-    message="Authentication required to access this page."
-)
+# @authentication_required(
+#     message="Authentication required to access this page."
+# )
 def all_action_research(request):
     # Fetch all files in random order
     uploaded_files = list(
@@ -928,9 +1015,9 @@ def all_action_research(request):
         "trending_topics": trending_topics
     })
 
-@authentication_required(
-    message="Authentication required to access this page."
-)
+# @authentication_required(
+#     message="Authentication required to access this page."
+# )
 def all_lesson_plan(request):
     lesson_plans = LessonPlanModel.objects.all().order_by('-created_at')
 

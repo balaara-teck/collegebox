@@ -1,5 +1,7 @@
 from django import forms
 
+from .models import ActionResearchModel, LessonPlanModel
+
 
 class CompleteProfileForm(forms.Form):
     first_name = forms.CharField(
@@ -10,7 +12,6 @@ class CompleteProfileForm(forms.Form):
             "placeholder": "Enter your first name",
         })
     )
-
     last_name = forms.CharField(
         max_length=150,
         required=True,
@@ -19,3 +20,34 @@ class CompleteProfileForm(forms.Form):
             "placeholder": "Enter your last name",
         })
     )
+
+
+class ActionResearchUploadForm(forms.ModelForm):
+    file = forms.FileField(required=True)
+
+    class Meta:
+        model = ActionResearchModel
+        fields = (
+            "topic",
+            "subject",
+            "researcher",
+            "file",
+            "price",
+            "chapter",
+        )
+
+
+class LessonPlanUploadForm(forms.ModelForm):
+    class Meta:
+        model = LessonPlanModel
+        fields = (
+            "subject",
+            "class_level",
+            "term",
+            "week",
+            "strand",
+            "sub_strand",
+            "indicator",
+            "file",
+            "price",
+        )

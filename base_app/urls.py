@@ -12,6 +12,23 @@ sitemaps = {
 
 urlpatterns = [
 
+    # Staff dashboard and uploads
+    path(
+        "research_lesson_dashboard/",
+        views.dashboard,
+        name="dashboard",
+    ),
+    path(
+        "research_lesson_dashboard/upload/action-research/",
+        views.upload_action_research,
+        name="upload_action_research",
+    ),
+    path(
+        "research_lesson_dashboard/upload/lesson-plan/",
+        views.upload_lesson_plan,
+        name="upload_lesson_plan",
+    ),
+
     # User Store
     path('my-store/', views.my_store, name='my_store'),
 
