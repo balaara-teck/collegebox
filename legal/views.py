@@ -121,7 +121,7 @@ POLICIES = {
             {
                 "heading": "8. Contact",
                 "body": [
-                    "Privacy contact: 0209921290 | ar4tts@gmail.com .",
+                    "Privacy contact: 0209921290 | azontostick90@gmail.com .",
                     "Responsible operator: Solomon Ankyelle Balaara | Five Five House | Kaleo | XO-4059-4414"
                 ]
             }
