@@ -34,6 +34,16 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("all_lesson_plan", views.all_lesson_plan, name="all_lesson_plan"),
     path("all_action_research", views.all_action_research, name="all_action_research"),
+    path(
+        "action-research/<int:pk>/view/",
+        views.action_research_preview,
+        name="action_research_preview",
+    ),
+    path(
+        "lesson-plan/<int:pk>/view/",
+        views.lesson_plan_preview,
+        name="lesson_plan_preview",
+    ),
 
     # Document viewing
     path(

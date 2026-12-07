@@ -102,6 +102,42 @@ def _aggregate_answers(group_fields, filters=None):
     )
 
 
+def _aggregate_in_progress_answers(user_id, attempt):
+    records = (
+        AttemptQuestion.objects.filter(
+            attempt=attempt,
+            status__in=(
+                AttemptQuestion.Status.ANSWERED,
+                AttemptQuestion.Status.SKIPPED,
+                AttemptQuestion.Status.TIMED_OUT,
+            ),
+        )
+        .order_by()
+        .values(
+            "question__subject_id",
+            "question__subject__category_id",
+        )
+        .annotate(
+            correct_count=Count(
+                "pk",
+                filter=Q(status=_ANSWERED_STATUS, is_correct=True),
+            ),
+            wrong_count=Count(
+                "pk",
+                filter=Q(status=_ANSWERED_STATUS, is_correct=False),
+            ),
+            unanswered_count=Count(
+                "pk",
+                filter=Q(status__in=_UNANSWERED_STATUSES),
+            ),
+        )
+    )
+    return [
+        {"attempt__user_id": user_id, **record}
+        for record in records
+    ]
+
+
 def _load_users(user_ids):
     if not user_ids:
         return {}
@@ -214,7 +250,7 @@ def _position_for_user(user_id, records, users, user_counts=None):
     }
 
 
-def user_ranking_summary(user_id):
+def user_ranking_summary(user_id, current_attempt=None):
     grouped = _aggregate_answers(
         (
             "attempt__user_id",
@@ -222,6 +258,14 @@ def user_ranking_summary(user_id):
             "question__subject__category_id",
         )
     )
+    if (
+        current_attempt is not None
+        and current_attempt.user_id == user_id
+        and current_attempt.status == ExamAttempt.Status.IN_PROGRESS
+    ):
+        grouped.extend(
+            _aggregate_in_progress_answers(user_id, current_attempt)
+        )
     users = _load_users(
         {record["attempt__user_id"] for record in grouped}
     )
@@ -305,8 +349,13 @@ def user_ranking_summary(user_id):
     }
 
 
-def leaderboard_positions(user_id, category_id, subject_id):
-    summary = user_ranking_summary(user_id)
+def leaderboard_positions(
+    user_id,
+    category_id,
+    subject_id,
+    current_attempt=None,
+):
+    summary = user_ranking_summary(user_id, current_attempt)
     category = next(
         (
             row

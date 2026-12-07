@@ -661,6 +661,44 @@ class QQuixExamFlowTests(TestCase):
         self.assertNotContains(progress_page, unanswered_question.text)
         self.assertContains(self.client.get(take_url), "Question 2")
 
+    def test_in_progress_result_ranks_answered_questions_in_all_scopes(self):
+        self.add_questions(2)
+        other_user = get_user_model().objects.create_user(
+            username="completed-exam-student",
+            password="test-password",
+        )
+        self.complete_attempt(other_user, self.subject, 2)
+
+        self.start_exam()
+        attempt = ExamAttempt.objects.get(user=self.user)
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "answer",
+                "selected_option": "A",
+            },
+        )
+
+        result_page = self.client.get(
+            reverse("q_quix:exam_result", kwargs={"attempt_id": attempt.pk})
+        )
+
+        self.assertEqual(result_page.status_code, 200)
+        self.assertTrue(result_page.context["is_in_progress"])
+        self.assertEqual(result_page.context["lifetime_stats"]["answered_count"], 1)
+        for scope in ("subject", "category", "overall"):
+            position = result_page.context["leaderboard"][scope]
+            self.assertEqual(position["rank"], 2)
+            self.assertEqual(position["participants"], 2)
+            self.assertEqual(position["attempted_count"], 1)
+        self.assertContains(result_page, "Since joining Q-Quix")
+        self.assertContains(result_page, "Provisional positions")
+        self.assertContains(result_page, "Current subject")
+        self.assertContains(result_page, "Current category")
+        self.assertContains(result_page, "Overall since joining")
+
     def test_completed_exam_suggests_another_active_subject(self):
         self.add_questions(1)
         suggested_category = ExamCategory.objects.create(

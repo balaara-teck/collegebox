@@ -269,4 +269,9 @@ def leaderboard_positions(attempt):
         attempt.user_id,
         attempt.subject.category_id,
         attempt.subject_id,
+        current_attempt=(
+            attempt
+            if attempt.status == ExamAttempt.Status.IN_PROGRESS
+            else None
+        ),
     )

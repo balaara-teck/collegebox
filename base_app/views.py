@@ -5,6 +5,7 @@ import random
 import mimetypes
 import uuid
 import requests
+from smtplib import SMTPException
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core import serializers
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import CharField, F, Q, Count
 from django.db.models.functions import Cast
@@ -348,6 +350,21 @@ def start_paystack_payment(request, item_type, item_id):
         )
         return redirect("my_store")
 
+    if (
+        item.file
+        and item.file.name.lower().endswith(".pdf")
+        and not (
+            request.user.first_name.strip()
+            and request.user.last_name.strip()
+        )
+    ):
+        messages.error(
+            request,
+            "Please complete your first and last name before purchasing "
+            "a PDF so we can personalize your copy."
+        )
+        return redirect("home")
+
     if not settings.PAYSTACK_SECRET_KEY:
         messages.error(request, "Payment configuration is unavailable.")
         return redirect("home")
@@ -449,10 +466,11 @@ def paystack_callback(request):
             if purchase.action_research_id
             else "lesson_plan"
         )
-        return redirect(
-            "view_or_download_any_file",
+        return view_or_download_any_file(
+            request,
+            pk=item.pk,
             status=item_type,
-            pk=item.pk
+            force_download=True,
         )
 
     headers = {
@@ -500,6 +518,7 @@ def paystack_callback(request):
         )
         return redirect("my_store")
 
+    newly_paid = False
     with transaction.atomic():
         locked_purchase = PurchaseModel.objects.select_for_update().get(
             pk=purchase.pk
@@ -511,6 +530,7 @@ def paystack_callback(request):
             locked_purchase.save(
                 update_fields=["status", "paid_at"]
             )
+            newly_paid = True
 
     item = purchase.action_research or purchase.lesson_plan
     item_type = (
@@ -519,16 +539,63 @@ def paystack_callback(request):
         else "lesson_plan"
     )
 
+    delivery_response = view_or_download_any_file(
+        request,
+        pk=item.pk,
+        status=item_type,
+        force_download=True,
+    )
+    if delivery_response.status_code != 200:
+        return delivery_response
+
+    if newly_paid:
+        store_url = request.build_absolute_uri(reverse("my_store"))
+        recipient_name = request.user.first_name.strip() or "there"
+        message = EmailMessage(
+            subject=f"Your CollegeBox document: {item}",
+            body=(
+                f"Hello {recipient_name},\n\n"
+                "Your payment was successful. Your document is attached "
+                "to this email, and a download should start in your browser. "
+                f"You can access it again any time from My Store: {store_url}\n\n"
+                "Thank you for supporting CollegeBox."
+            ),
+            from_email=(
+                settings.DEFAULT_FROM_EMAIL
+                or settings.SERVER_EMAIL
+                or "webmaster@localhost"
+            ),
+            to=[request.user.email],
+        )
+        message.attach(
+            _document_download_name(item, item.price > 0),
+            delivery_response.content,
+            delivery_response.get(
+                "Content-Type",
+                "application/octet-stream",
+            ),
+        )
+
+        try:
+            email_sent = message.send(fail_silently=False)
+        except (OSError, SMTPException):
+            email_sent = 0
+
+        if not email_sent:
+            messages.error(
+                request,
+                "Payment succeeded, but we couldn't email your document. "
+                "It is available in My Store. Call or WhatsApp "
+                "0274206832 if you need help."
+            )
+            return delivery_response
+
     messages.success(
         request,
-        "Payment successful! You now have lifetime access to this item."
+        "Payment successful. Your document has been emailed and is "
+        "available in My Store."
     )
-
-    return redirect(
-        "view_or_download_any_file",
-        status=item_type,
-        pk=item.pk
-    )
+    return delivery_response
 
 @login_required
 def buy_action_research(request, pk):
@@ -748,7 +815,75 @@ def personalize_pdf(
     finally:
         document.close()
 
-def view_or_download_any_file(request, pk, status):
+
+def action_research_preview(request, pk):
+    research = get_object_or_404(ActionResearchModel, pk=pk)
+    return _document_payment_preview(request, research, "action_research")
+
+
+def lesson_plan_preview(request, pk):
+    lesson_plan = get_object_or_404(LessonPlanModel, pk=pk)
+    return _document_payment_preview(request, lesson_plan, "lesson_plan")
+
+
+def _document_payment_preview(request, document, item_type):
+    if not document.file:
+        return redirect("under_development")
+
+    if document.price <= 0 or (
+        request.user.is_authenticated
+        and has_purchased(request.user, item_type, document.pk)
+    ):
+        return redirect(
+            "view_or_download_any_file",
+            status=item_type,
+            pk=document.pk,
+        )
+
+    if item_type == "action_research":
+        document_type = "Action Research"
+        document_title = document.topic
+        document_details = document.subject
+        if document.researcher:
+            document_details += f" · {document.researcher}"
+        back_url = reverse("all_action_research")
+        payment_url = reverse("buy_action_research", args=(document.pk,))
+        back_label = "Back to Action Research"
+    else:
+        document_type = "Lesson Plan"
+        document_title = document.indicator
+        document_details = (
+            f"{document.subject} · {document.class_level} · "
+            f"{document.term} · Week {document.week}"
+        )
+        back_url = reverse("all_lesson_plan")
+        payment_url = reverse("buy_lesson_plan", args=(document.pk,))
+        back_label = "Back to Lesson Plans"
+
+    return render(
+        request,
+        "pages/document_payment.html",
+        {
+            "document_type": document_type,
+            "document_title": document_title,
+            "document_details": document_details,
+            "price": document.price,
+            "back_url": back_url,
+            "back_label": back_label,
+            "payment_url": payment_url,
+        },
+    )
+
+
+def _document_download_name(file_instance, is_paid_document):
+    file_name = os.path.basename(file_instance.file.name)
+    if is_paid_document and file_name.lower().endswith(".pdf"):
+        name_without_extension, extension = os.path.splitext(file_name)
+        return f"{name_without_extension}_personalized{extension}"
+    return file_name
+
+
+def view_or_download_any_file(request, pk, status, force_download=False):
     if status == "action_research":
         model = ActionResearchModel
 
@@ -780,17 +915,21 @@ def view_or_download_any_file(request, pk, status):
 
             if status == "action_research":
                 return redirect(
-                    "buy_action_research",
+                    "action_research_preview",
                     pk=file_instance.pk
                 )
 
             return redirect(
-                "buy_lesson_plan",
+                "lesson_plan_preview",
                 pk=file_instance.pk
             )
 
     file_name = os.path.basename(
         file_instance.file.name
+    )
+    download_name = _document_download_name(
+        file_instance,
+        is_paid_document,
     )
 
     content_type, _ = mimetypes.guess_type(file_name)
@@ -827,21 +966,9 @@ def view_or_download_any_file(request, pk, status):
             add_watermark=(status == "action_research")
         )
 
-        name_without_extension, extension = os.path.splitext(
-            file_name
-        )
-
-        download_name = (
-            f"{name_without_extension}_personalized{extension}"
-        )
-
         response = HttpResponse(
             personalized_bytes,
             content_type="application/pdf"
-        )
-
-        response["Content-Disposition"] = (
-            f'inline; filename="{download_name}"'
         )
 
     else:
@@ -850,9 +977,10 @@ def view_or_download_any_file(request, pk, status):
             content_type=content_type or "application/octet-stream"
         )
 
-        response["Content-Disposition"] = (
-            f'inline; filename="{file_name}"'
-        )
+    disposition = "attachment" if force_download else "inline"
+    response["Content-Disposition"] = (
+        f'{disposition}; filename="{download_name}"'
+    )
 
     response["X-Content-Type-Options"] = "nosniff"
 
