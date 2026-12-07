@@ -1,6 +1,6 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
-from .models import ActionResearchModel  # replace with your blog model name
+from .models import ActionResearchModel
 
 class PostSitemap(Sitemap):
     changefreq = "weekly"
@@ -10,14 +10,14 @@ class PostSitemap(Sitemap):
         return ActionResearchModel.objects.all()
 
     def lastmod(self, obj):
-        return obj.updated_at  # make sure your model has updated_at or date field
+        return obj.updated_at
 
 class StaticViewSitemap(Sitemap):
     priority = 0.5
     changefreq = "monthly"
 
     def items(self):
-        return ['home', 'about']  # replace with your named URLs
+        return ['home', 'about']
 
     def location(self, item):
         return reverse(item)

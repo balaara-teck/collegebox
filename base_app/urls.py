@@ -11,8 +11,6 @@ sitemaps = {
 }
 
 urlpatterns = [
-
-    # Staff dashboard and uploads
     path(
         "research_lesson_dashboard/",
         views.dashboard,

@@ -32,6 +32,33 @@ from .models import (
 )
 
 
+class CollegeBoxAdminTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="admin",
+            email="admin@example.com",
+            password="test-password",
+        )
+        self.client.force_login(admin_user)
+
+    def test_admin_dashboard_uses_collegebox_theme(self):
+        response = self.client.get(reverse("admin:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "CollegeBox")
+        self.assertContains(response, "admin/css/custom_admin.css")
+
+    def test_purchase_attempt_answer_and_permission_records_are_available(self):
+        for route_name in (
+            "admin:base_app_purchasemodel_changelist",
+            "admin:q_quix_attemptquestion_changelist",
+            "admin:auth_permission_changelist",
+        ):
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+
+
 class QQuixCatalogueMigrationTests(TestCase):
     def test_legacy_seeded_categories_and_subjects_are_not_present(self):
         self.assertFalse(ExamCategory.objects.exists())

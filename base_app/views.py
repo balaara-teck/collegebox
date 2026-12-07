@@ -1,11 +1,12 @@
 import os
 import re
-import fitz
+import pymupdf as fitz
 import random
 import mimetypes
 import uuid
 import requests
 from decimal import Decimal, InvalidOperation
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -16,16 +17,13 @@ from django.core import serializers
 from django.db import transaction
 from django.db.models import CharField, F, Q, Count
 from django.db.models.functions import Cast
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+
 from .models import ActionResearchModel, LessonPlanModel, PurchaseModel
-from .decorators import authentication_required
-from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
-from django.contrib import messages
-from django.shortcuts import render, redirect
 from .forms import (
     ActionResearchUploadForm,
     CompleteProfileForm,
@@ -48,7 +46,6 @@ def complete_profile(request):
 
         messages.success(request, "Your profile details have been saved.")
 
-        # If the user has no email, use Django Allauth's email management.
         if not request.user.email:
             return redirect("account_email")
 
@@ -78,7 +75,6 @@ def my_store(request):
 
 @staff_member_required
 def dashboard(request):
-    # Research statistics
     total_research = ActionResearchModel.objects.count()
     approved_research = ActionResearchModel.objects.filter(
         is_approved=True
@@ -87,7 +83,6 @@ def dashboard(request):
         is_approved=False
     ).count()
 
-    # Lesson plan statistics
     total_lesson_plans = LessonPlanModel.objects.count()
     approved_lesson_plans = LessonPlanModel.objects.filter(
         is_approved=True
@@ -96,10 +91,8 @@ def dashboard(request):
         is_approved=False
     ).count()
 
-    # User statistics
     total_users = get_user_model().objects.count()
 
-    # Research grouped by subject
     subject_statistics = (
         ActionResearchModel.objects
         .values('subject')
@@ -107,7 +100,6 @@ def dashboard(request):
         .order_by('-total')
     )
 
-    # Recent uploads
     recent_research = ActionResearchModel.objects.order_by(
         '-date_uploaded'
     )[:6]
@@ -231,8 +223,6 @@ def search_model_fields(model, query):
 
 
 def search_files(request, category=""):
-
-    # Get search term from category link or search form
     query = category or request.POST.get('q', '').strip()
     scope = request.POST.get('scope', 'all')
     if scope not in {'all', 'action_research', 'lesson_plan'}:
@@ -287,25 +277,12 @@ def about_view(request):
 
 def donate_view(request):
     if request.method == "POST":
-        amount = request.POST.get("amount")
-        method = request.POST.get("method")
-
-        # You can store, log, or email this info
-        print(f"Received {amount} GHS via {method}")
         messages.success(request, "Thank you for your donation!")
-
         return redirect("donate")
     return render(request, "pages/donate.html")
 
 def contact_view(request):
     if request.method == 'POST':
-        name = request.POST.get("name")
-        email = request.POST.get("email")
-        message = request.POST.get("message")
-        
-        # You can process the data here (e.g., send email, save to DB)
-        print(f"Name: {name}, Email: {email}, Message: {message}")
-        
         messages.success(request, "Your message has been sent!")
         return redirect('contact')
 
@@ -337,7 +314,6 @@ PAYSTACK_VERIFY_URL = "https://api.paystack.co/transaction/verify/"
 
 @login_required
 def start_paystack_payment(request, item_type, item_id):
-    # Select the correct model
     if item_type == "action_research":
         model = ActionResearchModel
     elif item_type == "lesson_plan":
@@ -348,7 +324,6 @@ def start_paystack_payment(request, item_type, item_id):
 
     item = get_object_or_404(model, pk=item_id)
 
-    # Check whether the user already owns this item
     if has_purchased(request.user, item_type, item.pk):
         messages.success(request, "You already own this item.")
         return redirect(
@@ -358,7 +333,6 @@ def start_paystack_payment(request, item_type, item_id):
         )
        
 
-    # Free items do not require payment
     if item.price <= Decimal("0.00"):
         return redirect(
             "view_or_download_any_file",
@@ -366,10 +340,8 @@ def start_paystack_payment(request, item_type, item_id):
             pk=item.pk
         )
 
-    # Paystack requires a customer email
     email = request.user.email
     if not email:
-        print("system error has email")
         messages.error(
             request,
             "Please add an email address to your account before purchasing."
@@ -380,13 +352,10 @@ def start_paystack_payment(request, item_type, item_id):
         messages.error(request, "Payment configuration is unavailable.")
         return redirect("home")
 
-    # Convert Ghana cedis to pesewas
     amount_in_pesewas = int(item.price * 100)
 
-    # Create a unique payment reference
     reference = f"AR-{uuid.uuid4().hex}"
 
-    # Save the pending purchase before contacting Paystack
     purchase = PurchaseModel.objects.create(
         user=request.user,
         action_research=item if item_type == "action_research" else None,
@@ -457,7 +426,6 @@ def start_paystack_payment(request, item_type, item_id):
             request,
             "Paystack returned an unexpected response."
         )
-    print("system error has last")
     return redirect("my_store")
 
 @login_required
@@ -474,7 +442,6 @@ def paystack_callback(request):
         user=request.user,
     )
 
-    # Prevent processing the same successful payment twice
     if purchase.status == "PAID":
         item = purchase.action_research or purchase.lesson_plan
         item_type = (
@@ -514,7 +481,6 @@ def paystack_callback(request):
 
     payment_data = result.get("data", {})
 
-    # Verify every important payment detail
     expected_amount = int(purchase.amount * 100)
 
     payment_is_valid = (
@@ -534,7 +500,6 @@ def paystack_callback(request):
         )
         return redirect("my_store")
 
-    # Mark the purchase as paid
     with transaction.atomic():
         locked_purchase = PurchaseModel.objects.select_for_update().get(
             pk=purchase.pk
@@ -783,66 +748,7 @@ def personalize_pdf(
     finally:
         document.close()
 
-
-# def view_or_download_any_file(request, pk, status):
-
-    # Identify the document type
-    if status == "action_research":
-        model = ActionResearchModel
-
-    elif status == "lesson_plan":
-        model = LessonPlanModel
-
-    else:
-        return redirect("under_development")
-
-    # Retrieve the document
-    file_instance = get_object_or_404(model, id=pk)
-
-    if not file_instance.file:
-        return redirect("under_development")
-
-    # Check whether the document requires payment
-    if file_instance.price > 0:
-
-        # Require login for paid documents
-        if not request.user.is_authenticated:
-            return redirect_to_login(request.get_full_path())
-
-        # Check whether this user has already paid
-        if not has_purchased(request.user, status, file_instance.pk):
-
-            # Redirect to the appropriate payment page
-            if status == "action_research":
-                return redirect("buy_action_research", pk=file_instance.pk)
-
-            elif status == "lesson_plan":
-                return redirect("buy_lesson_plan", pk=file_instance.pk)
-
-    # Payment is not required, or the user has already paid.
-    # Open the document.
-    file_obj = file_instance.file.open('rb')
-
-    file_name = os.path.basename(file_instance.file.name)
-
-    content_type, _ = mimetypes.guess_type(file_name)
-
-    response = FileResponse(
-        file_obj,
-        content_type=content_type or 'application/octet-stream'
-    )
-
-    response['Content-Disposition'] = (
-        f'inline; filename="{file_name}"'
-    )
-
-    response['X-Content-Type-Options'] = 'nosniff'
-
-    return response
-
 def view_or_download_any_file(request, pk, status):
-
-    # Identify the document type.
     if status == "action_research":
         model = ActionResearchModel
 
@@ -852,16 +758,13 @@ def view_or_download_any_file(request, pk, status):
     else:
         return redirect("under_development")
 
-    # Retrieve the document.
     file_instance = get_object_or_404(model, id=pk)
 
     if not file_instance.file:
         return redirect("under_development")
 
-    # Determine whether this is a paid document.
     is_paid_document = file_instance.price > 0
 
-    # Verify payment before allowing access.
     if is_paid_document:
 
         if not request.user.is_authenticated:
@@ -886,18 +789,15 @@ def view_or_download_any_file(request, pk, status):
                 pk=file_instance.pk
             )
 
-    # Get the original filename.
     file_name = os.path.basename(
         file_instance.file.name
     )
 
     content_type, _ = mimetypes.guess_type(file_name)
 
-    # Read the original file.
     with file_instance.file.open("rb") as original_file:
         original_bytes = original_file.read()
 
-    # Personalize only paid PDFs.
     if (
         is_paid_document
         and file_name.lower().endswith(".pdf")
@@ -910,8 +810,6 @@ def view_or_download_any_file(request, pk, status):
 
         customer_email = request.user.email.strip()
 
-        # Do not deliver an unpersonalized paid document
-        # when the customer's details are incomplete.
         if not customer_name or not customer_email:
 
             messages.error(
@@ -929,7 +827,6 @@ def view_or_download_any_file(request, pk, status):
             add_watermark=(status == "action_research")
         )
 
-        # Give the personalized copy a distinct filename.
         name_without_extension, extension = os.path.splitext(
             file_name
         )
@@ -948,8 +845,6 @@ def view_or_download_any_file(request, pk, status):
         )
 
     else:
-
-        # Free documents retain their original contents.
         response = HttpResponse(
             original_bytes,
             content_type=content_type or "application/octet-stream"
@@ -990,20 +885,13 @@ def lesson_plan_detail(request, pk):
 
     return render(request, "pages/file_detail.html", context)
 
-
-# @authentication_required(
-#     message="Authentication required to access this page."
-# )
 def all_action_research(request):
-    # Fetch all files in random order
     uploaded_files = list(
         ActionResearchModel.objects.all().order_by('?')
     )
 
-    # Randomly decide whether to show topics or projects
     choice = random.choice(["topics", "projects"])
 
-    # Randomly pick trending topics
     trending_topics = (
         list(ActionResearchModel.objects.all().order_by('?'))[:2]
         if choice == "topics" else []
@@ -1014,10 +902,6 @@ def all_action_research(request):
         "show_topics": choice == "topics",
         "trending_topics": trending_topics
     })
-
-# @authentication_required(
-#     message="Authentication required to access this page."
-# )
 def all_lesson_plan(request):
     lesson_plans = LessonPlanModel.objects.all().order_by('-created_at')
 
@@ -1028,11 +912,7 @@ def all_lesson_plan(request):
     )
 
 def load_more_files(request):
-    
     limit = int(request.GET.get('limit', 5))
-    offset = int(request.GET.get('offset', 0))
-
-    # Randomize results each time
     files = list(ActionResearchModel.objects.all().order_by('?'))[:limit]
 
     data = serializers.serialize('json', files)

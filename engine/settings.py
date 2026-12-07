@@ -28,7 +28,7 @@ PAYSTACK_SECRET_KEY = os.getenv('PAYSTACK_SECRET_KEY')
 # Application definition
 
 INSTALLED_APPS = [
-  
+    "jazzmin",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -49,6 +49,47 @@ INSTALLED_APPS = [
     'allauth.socialaccount',
   
 ]
+
+JAZZMIN_SETTINGS = {
+    "site_title": "CollegeBox Admin",
+    "site_header": "CollegeBox",
+    "site_brand": "CollegeBox",
+    "welcome_sign": "CollegeBox administration",
+    "copyright": "CollegeBox",
+    "show_ui_builder": False,
+    "custom_css": "admin/css/custom_admin.css",
+    "icons": {
+        "auth.user": "fas fa-user",
+        "auth.group": "fas fa-users",
+        "base_app.actionresearchmodel": "fas fa-file-alt",
+        "base_app.lessonplanmodel": "fas fa-book-open",
+        "base_app.purchasemodel": "fas fa-shopping-cart",
+        "q_quix.examcategory": "fas fa-layer-group",
+        "q_quix.subject": "fas fa-book",
+        "q_quix.question": "fas fa-question-circle",
+        "q_quix.examattempt": "fas fa-clipboard-check",
+        "q_quix.attemptquestion": "fas fa-list-ol",
+        "q_quix.qquixprofile": "fas fa-id-card",
+    },
+}
+
+JAZZMIN_UI_TWEAKS = {
+    "theme": "flatly",
+    "navbar": "navbar-white navbar-light",
+    "sidebar": "sidebar-dark-primary",
+    "brand_colour": "navbar-primary",
+    "accent": "accent-primary",
+    "sidebar_nav_flat_style": True,
+    "sidebar_nav_legacy_style": False,
+    "sidebar_nav_compact": False,
+    "sidebar_nav_small_text": False,
+    "navbar_small_text": False,
+    "footer_small_text": False,
+    "body_small_text": False,
+    "button_small_text": False,
+    "actions_sticky_top": True,
+}
+
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',

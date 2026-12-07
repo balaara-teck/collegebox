@@ -1,3 +1,5 @@
+"""Business operations for creating, advancing, and finalizing exam attempts."""
+
 import random
 from datetime import timedelta
 from decimal import Decimal

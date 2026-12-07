@@ -43,8 +43,44 @@ class QuestionAdmin(admin.ModelAdmin):
 class AttemptQuestionInline(admin.TabularInline):
     model = AttemptQuestion
     extra = 0
-    readonly_fields = ("question", "position", "selected_option", "is_correct")
     can_delete = False
+    fields = (
+        "question",
+        "position",
+        "time_limit_seconds",
+        "question_started_at",
+        "question_expires_at",
+        "status",
+        "selected_option",
+        "is_correct",
+        "answered_at",
+    )
+    readonly_fields = fields
+
+
+@admin.register(AttemptQuestion)
+class AttemptQuestionAdmin(admin.ModelAdmin):
+    list_display = (
+        "attempt",
+        "question",
+        "position",
+        "status",
+        "selected_option",
+        "is_correct",
+        "answered_at",
+    )
+    list_filter = (
+        "status",
+        "is_correct",
+        "attempt__subject__category",
+        "attempt__subject",
+    )
+    search_fields = (
+        "attempt__user__username",
+        "attempt__user__email",
+        "question__text",
+        "attempt__subject__name",
+    )
 
 
 @admin.register(ExamAttempt)
