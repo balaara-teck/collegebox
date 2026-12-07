@@ -554,14 +554,15 @@ def exam_result(request, attempt_id):
 
 @login_required
 def question_history(request):
+    history_statuses = (
+        AttemptQuestion.Status.ANSWERED,
+        AttemptQuestion.Status.SKIPPED,
+        AttemptQuestion.Status.TIMED_OUT,
+    )
     history = (
         AttemptQuestion.objects.filter(
             attempt__user=request.user,
-            status__in=(
-                AttemptQuestion.Status.ANSWERED,
-                AttemptQuestion.Status.SKIPPED,
-                AttemptQuestion.Status.TIMED_OUT,
-            ),
+            status__in=history_statuses,
         )
         .annotate(
             history_at=Coalesce(
@@ -579,6 +580,38 @@ def question_history(request):
         )
         .order_by("-history_at", "-attempt__started_at", "-position")
     )
+    categories = ExamCategory.objects.filter(
+        subjects__questions__attempt_questions__attempt__user=request.user,
+        subjects__questions__attempt_questions__status__in=history_statuses,
+    ).distinct()
+    selected_category = request.GET.get("category", "")
+    if selected_category and categories.filter(slug=selected_category).exists():
+        history = history.filter(
+            question__subject__category__slug=selected_category
+        )
+    else:
+        selected_category = ""
+
+    subjects = Subject.objects.filter(
+        questions__attempt_questions__attempt__user=request.user,
+        questions__attempt_questions__status__in=history_statuses,
+    ).select_related("category").distinct()
+
+    selected_subject = request.GET.get("subject", "")
+    selected_subject_record = None
+    if selected_subject.isdecimal() and len(selected_subject) <= 19:
+        selected_subject_record = subjects.filter(
+            pk=int(selected_subject)
+        ).first()
+    if selected_subject_record and (
+        not selected_category
+        or selected_subject_record.category.slug == selected_category
+    ):
+        history = history.filter(question__subject=selected_subject_record)
+        selected_subject = selected_subject_record.pk
+    else:
+        selected_subject = ""
+
     page_obj = Paginator(history, 20).get_page(request.GET.get("page"))
     question_items = list(page_obj.object_list)
     for item in question_items:
@@ -625,6 +658,10 @@ def question_history(request):
         {
             "page_obj": page_obj,
             "question_items": question_items,
+            "categories": categories,
+            "selected_category": selected_category,
+            "subjects": subjects,
+            "selected_subject": selected_subject,
         },
     )
 

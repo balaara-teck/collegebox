@@ -1186,11 +1186,140 @@ class QQuixQuestionHistoryTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 302)
 
-    def create_history(self, user, count, *, prefix="History question"):
+    def test_history_can_be_filtered_by_categories_in_the_users_history(self):
+        other_category = ExamCategory.objects.create(
+            name="Other Practice",
+            slug="other-practice",
+        )
+        other_subject = Subject.objects.create(
+            category=other_category,
+            name="Biology",
+            slug="biology",
+        )
+        unattempted_category = ExamCategory.objects.create(
+            name="Unattempted Practice",
+            slug="unattempted-practice",
+        )
+        self.create_history(self.user, 2)
+        self.create_history(
+            self.user,
+            2,
+            prefix="Other history question",
+            subject=other_subject,
+        )
+
+        url = reverse("q_quix:question_history")
+        response = self.client.get(url, {"category": other_category.slug})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["page_obj"].paginator.count, 2)
+        self.assertEqual(response.context["selected_category"], other_category.slug)
+        self.assertContains(response, "Other Practice")
+        self.assertNotContains(response, "History question")
+        self.assertNotContains(response, unattempted_category.name)
+        self.assertContains(response, 'data-category="history-practice"')
+        self.assertContains(response, 'data-category="other-practice"')
+        self.assertEqual(
+            set(response.context["categories"]),
+            {self.category, other_category},
+        )
+
+        partial_response = self.client.get(
+            url,
+            {"category": other_category.slug, "partial": "1"},
+        )
+        partial_data = partial_response.json()
+        self.assertEqual(partial_data["total_count"], 2)
+        self.assertIn("Biology", partial_data["html"])
+        self.assertNotIn("Science", partial_data["html"])
+
+    def test_history_can_be_filtered_by_subject_with_or_without_category(self):
+        math_subject = Subject.objects.create(
+            category=self.category,
+            name="Mathematics",
+            slug="mathematics",
+        )
+        unattempted_subject = Subject.objects.create(
+            category=self.category,
+            name="Unattempted",
+            slug="unattempted",
+        )
+        self.create_history(self.user, 1)
+        self.create_history(
+            self.user,
+            21,
+            prefix="Math history question",
+            subject=math_subject,
+        )
+        url = reverse("q_quix:question_history")
+
+        response = self.client.get(
+            url,
+            {
+                "category": self.category.slug,
+                "subject": str(math_subject.pk),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["page_obj"].paginator.count, 21)
+        self.assertEqual(response.context["selected_category"], self.category.slug)
+        self.assertEqual(response.context["selected_subject"], math_subject.pk)
+        self.assertContains(response, "Math history question")
+        self.assertNotContains(response, "History question 0")
+        self.assertContains(
+            response,
+            f"category={self.category.slug}&amp;subject={math_subject.pk}&amp;page=2",
+        )
+        self.assertEqual(
+            set(response.context["subjects"]),
+            {self.subject, math_subject},
+        )
+        self.assertNotIn(unattempted_subject, response.context["subjects"])
+
+        subject_only_response = self.client.get(
+            url,
+            {"subject": str(math_subject.pk)},
+        )
+        self.assertEqual(
+            subject_only_response.context["page_obj"].paginator.count,
+            21,
+        )
+
+        partial_response = self.client.get(
+            url,
+            {
+                "category": self.category.slug,
+                "subject": str(math_subject.pk),
+                "partial": "1",
+            },
+        )
+        self.assertEqual(partial_response.json()["total_count"], 21)
+        second_page = self.client.get(
+            url,
+            {
+                "category": self.category.slug,
+                "subject": str(math_subject.pk),
+                "page": "2",
+                "partial": "1",
+            },
+        )
+        self.assertEqual(second_page.json()["item_count"], 1)
+        self.assertIn("Math history question 0", second_page.json()["html"])
+
+    def create_history(
+        self,
+        user,
+        count,
+        *,
+        prefix="History question",
+        subject=None,
+    ):
+        subject = subject or self.subject
         now = timezone.now()
         attempt = ExamAttempt.objects.create(
             user=user,
-            subject=self.subject,
+            subject=subject,
             status=ExamAttempt.Status.SUBMITTED,
             total_questions=count,
             submitted_at=now,
@@ -1198,7 +1327,7 @@ class QQuixQuestionHistoryTests(TestCase):
         questions = Question.objects.bulk_create(
             [
                 Question(
-                    subject=self.subject,
+                    subject=subject,
                     text=f"{prefix} {index}",
                     option_a="Correct choice",
                     option_b="Incorrect choice",
