@@ -37,6 +37,20 @@ class ActionResearchUploadForm(forms.ModelForm):
         )
 
 
+class ActionResearchEditForm(forms.ModelForm):
+    class Meta:
+        model = ActionResearchModel
+        fields = (
+            "topic",
+            "subject",
+            "researcher",
+            "file",
+            "price",
+            "chapter",
+            "is_approved",
+        )
+
+
 class LessonPlanUploadForm(forms.ModelForm):
     class Meta:
         model = LessonPlanModel
@@ -50,4 +64,24 @@ class LessonPlanUploadForm(forms.ModelForm):
             "indicator",
             "file",
             "price",
+        )
+
+
+class LessonPlanEditForm(forms.ModelForm):
+    file = forms.FileField(required=False)
+
+    class Meta:
+        model = LessonPlanModel
+        fields = (
+            "subject",
+            "class_level",
+            "term",
+            "week",
+            "strand",
+            "sub_strand",
+            "indicator",
+            "file",
+            "price",
+            "uploaded_by",
+            "is_approved",
         )

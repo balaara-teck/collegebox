@@ -401,6 +401,102 @@ body {
     margin-left: 5px;
 }
 
+.dashboard-filter-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 15px;
+    border: 1px solid #e8edf4;
+    border-radius: 9px;
+    background: #f9fbfe;
+}
+
+.dashboard-filter-field label {
+    display: block;
+    margin-bottom: 6px;
+    color: #45546a;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.dashboard-filter-field input,
+.dashboard-filter-field select {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #d8dee8;
+    border-radius: 7px;
+    background: #fff;
+    color: #263247;
+    font: inherit;
+    font-size: 12px;
+}
+
+.dashboard-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+}
+
+.filter-submit {
+    min-height: 38px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 7px;
+    background: #2586e6;
+    color: #fff;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.filter-submit:hover {
+    background: #176fca;
+}
+
+.filter-clear,
+.file-link {
+    color: #2586e6;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.filter-clear:hover,
+.file-link:hover {
+    text-decoration: underline;
+}
+
+.file-results-count {
+    margin: 0 0 10px;
+    color: #8490a2;
+    font-size: 11px;
+}
+
+.dashboard-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 16px;
+    color: #67758a;
+    font-size: 11px;
+}
+
+.dashboard-pagination a {
+    color: #2586e6;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.dashboard-pagination a:hover {
+    text-decoration: underline;
+}
+
 .table-wrapper {
     overflow-x: auto;
 }
@@ -409,6 +505,23 @@ table {
     width: 100%;
     border-collapse: collapse;
     min-width: 650px;
+}
+
+.dashboard-file-table {
+    table-layout: fixed;
+}
+
+.dashboard-file-table th:first-child,
+.dashboard-file-table td:first-child {
+    width: 250px;
+}
+
+.dashboard-file-table .topic-cell .file-link {
+    display: block;
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 thead {
@@ -507,6 +620,11 @@ td {
 
 .upload-field input[type="file"] {
     padding: 7px;
+}
+
+.upload-field input[type="checkbox"] {
+    width: auto;
+    min-height: auto;
 }
 
 .upload-field small {

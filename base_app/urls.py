@@ -1,7 +1,7 @@
 
 from django.urls import path
 from . import views
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 from django.contrib.sitemaps.views import sitemap
 from .sitemaps import PostSitemap, StaticViewSitemap
 
@@ -13,16 +13,50 @@ sitemaps = {
 urlpatterns = [
     path(
         "research_lesson_dashboard/",
-        views.dashboard,
+        RedirectView.as_view(
+            pattern_name="action_research_dashboard",
+            permanent=True,
+            query_string=True,
+        ),
         name="dashboard",
     ),
     path(
-        "research_lesson_dashboard/upload/action-research/",
+        "action_research_dashboard/",
+        views.dashboard,
+        name="action_research_dashboard",
+    ),
+    path(
+        "action_research_dashboard/overview/",
+        views.action_research_dashboard_overview,
+        name="action_research_dashboard_overview",
+    ),
+    path(
+        "action_research_dashboard/<int:pk>/edit/",
+        views.edit_action_research,
+        name="edit_action_research",
+    ),
+    path(
+        "lesson_plan_dashboard/",
+        views.lesson_plan_dashboard,
+        name="lesson_plan_dashboard",
+    ),
+    path(
+        "lesson_plan_dashboard/<int:pk>/edit/",
+        views.edit_lesson_plan,
+        name="edit_lesson_plan",
+    ),
+    path(
+        "lesson_plan_dashboard/overview/",
+        views.lesson_plan_dashboard_overview,
+        name="lesson_plan_dashboard_overview",
+    ),
+    path(
+        "action_research_dashboard/upload/",
         views.upload_action_research,
         name="upload_action_research",
     ),
     path(
-        "research_lesson_dashboard/upload/lesson-plan/",
+        "lesson_plan_dashboard/upload/",
         views.upload_lesson_plan,
         name="upload_lesson_plan",
     ),

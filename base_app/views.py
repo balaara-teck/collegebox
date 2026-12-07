@@ -11,10 +11,10 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core import serializers
+from django.core.paginator import Paginator
 from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import CharField, F, Q, Count
@@ -27,8 +27,10 @@ from django.utils import timezone
 from .models import ActionResearchModel, LessonPlanModel, PurchaseModel
 from django.views.decorators.http import require_POST
 from .forms import (
+    ActionResearchEditForm,
     ActionResearchUploadForm,
     CompleteProfileForm,
+    LessonPlanEditForm,
     LessonPlanUploadForm,
 )
 
@@ -75,8 +77,63 @@ def my_store(request):
         }
     )
 
+
+def _dashboard_file_page(request, queryset, filter_definitions, ordering):
+    search_query = request.GET.get("q", "").strip()
+    if search_query:
+        queryset = search_model_fields(queryset.model, search_query)
+
+    selected_filters = {}
+    for parameter, (field_name, allowed_values) in filter_definitions.items():
+        value = request.GET.get(parameter, "").strip()
+        if value in allowed_values:
+            queryset = queryset.filter(**{field_name: allowed_values[value]})
+            selected_filters[parameter] = value
+
+    page_obj = Paginator(queryset.order_by(ordering), 20).get_page(
+        request.GET.get("page")
+    )
+    query_parameters = request.GET.copy()
+    query_parameters.pop("page", None)
+    return {
+        "page_obj": page_obj,
+        "search_query": search_query,
+        "selected_filters": selected_filters,
+        "pagination_query": query_parameters.urlencode(),
+    }
+
+
 @staff_member_required
 def dashboard(request):
+    page_context = _dashboard_file_page(
+        request,
+        ActionResearchModel.objects.all(),
+        {
+            "subject": (
+                "subject",
+                dict(ActionResearchModel._meta.get_field("subject").choices),
+            ),
+            "status": ("is_approved", {"approved": True, "pending": False}),
+        },
+        "-date_uploaded",
+    )
+
+    context = {
+        "dashboard_type": "research",
+        "dashboard_page": "files",
+        "subject_options": ActionResearchModel._meta.get_field(
+            "subject"
+        ).choices,
+        "status_options": (("approved", "Approved"), ("pending", "Pending")),
+        "active_page": "action_research_dashboard",
+        **page_context,
+    }
+
+    return render(request, 'dashboard/research_lesson_dashboard.html', context)
+
+
+@staff_member_required
+def action_research_dashboard_overview(request):
     total_research = ActionResearchModel.objects.count()
     approved_research = ActionResearchModel.objects.filter(
         is_approved=True
@@ -84,7 +141,60 @@ def dashboard(request):
     pending_research = ActionResearchModel.objects.filter(
         is_approved=False
     ).count()
+    subject_statistics = (
+        ActionResearchModel.objects
+        .values('subject')
+        .annotate(total=Count('id'))
+        .order_by('-total')
+    )
+    context = {
+        "dashboard_type": "research",
+        "dashboard_page": "overview",
+        "total_research": total_research,
+        "approved_research": approved_research,
+        "pending_research": pending_research,
+        "subject_statistics": subject_statistics,
+        "active_page": "action_research_dashboard_overview",
+    }
+    return render(request, "dashboard/research_lesson_dashboard.html", context)
 
+
+@staff_member_required
+def lesson_plan_dashboard(request):
+    page_context = _dashboard_file_page(
+        request,
+        LessonPlanModel.objects.all(),
+        {
+            "subject": (
+                "subject",
+                dict(LessonPlanModel._meta.get_field("subject").choices),
+            ),
+            "class_level": (
+                "class_level",
+                dict(LessonPlanModel.CLASS_LEVEL_CHOICES),
+            ),
+            "term": ("term", dict(LessonPlanModel.TERM_CHOICES)),
+            "status": ("is_approved", {"approved": True, "pending": False}),
+        },
+        "-created_at",
+    )
+    context = {
+        "dashboard_type": "lesson_plans",
+        "dashboard_page": "files",
+        "subject_options": LessonPlanModel._meta.get_field(
+            "subject"
+        ).choices,
+        "class_level_options": LessonPlanModel.CLASS_LEVEL_CHOICES,
+        "term_options": LessonPlanModel.TERM_CHOICES,
+        "status_options": (("approved", "Approved"), ("pending", "Pending")),
+        "active_page": "lesson_plan_dashboard",
+        **page_context,
+    }
+    return render(request, "dashboard/research_lesson_dashboard.html", context)
+
+
+@staff_member_required
+def lesson_plan_dashboard_overview(request):
     total_lesson_plans = LessonPlanModel.objects.count()
     approved_lesson_plans = LessonPlanModel.objects.filter(
         is_approved=True
@@ -92,42 +202,22 @@ def dashboard(request):
     pending_lesson_plans = LessonPlanModel.objects.filter(
         is_approved=False
     ).count()
-
-    total_users = get_user_model().objects.count()
-
     subject_statistics = (
-        ActionResearchModel.objects
+        LessonPlanModel.objects
         .values('subject')
         .annotate(total=Count('id'))
         .order_by('-total')
     )
-
-    recent_research = ActionResearchModel.objects.order_by(
-        '-date_uploaded'
-    )[:6]
-
-    recent_lesson_plans = LessonPlanModel.objects.order_by(
-        '-created_at'
-    )[:6]
-
     context = {
-        'total_research': total_research,
-        'approved_research': approved_research,
-        'pending_research': pending_research,
-
-        'total_lesson_plans': total_lesson_plans,
-        'approved_lesson_plans': approved_lesson_plans,
-        'pending_lesson_plans': pending_lesson_plans,
-
-        'total_users': total_users,
-        'subject_statistics': subject_statistics,
-
-        'recent_research': recent_research,
-        'recent_lesson_plans': recent_lesson_plans,
-        'active_page': 'dashboard',
+        "dashboard_type": "lesson_plans",
+        "dashboard_page": "overview",
+        "total_lesson_plans": total_lesson_plans,
+        "approved_lesson_plans": approved_lesson_plans,
+        "pending_lesson_plans": pending_lesson_plans,
+        "subject_statistics": subject_statistics,
+        "active_page": "lesson_plan_dashboard_overview",
     }
-
-    return render(request, 'dashboard/research_lesson_dashboard.html', context)
+    return render(request, "dashboard/research_lesson_dashboard.html", context)
 
 
 @staff_member_required
@@ -150,7 +240,39 @@ def upload_action_research(request):
             "upload_title": "Upload Action Research",
             "upload_description": "Add a research document to CollegeBox.",
             "upload_button_label": "Upload Research",
+            "dashboard_type": "research",
             "active_page": "upload_action_research",
+        },
+    )
+
+
+@staff_member_required
+def edit_action_research(request, pk):
+    research = get_object_or_404(ActionResearchModel, pk=pk)
+    if request.method == "POST":
+        form = ActionResearchEditForm(
+            request.POST,
+            request.FILES,
+            instance=research,
+        )
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Action research updated successfully.")
+            return redirect("action_research_dashboard")
+        messages.error(request, "Please correct the action research form errors.")
+    else:
+        form = ActionResearchEditForm(instance=research)
+
+    return render(
+        request,
+        "dashboard/research_lesson_dashboard.html",
+        {
+            "upload_form": form,
+            "upload_title": "Edit Action Research",
+            "upload_description": "Update this research document and its approval status.",
+            "upload_button_label": "Save Changes",
+            "dashboard_type": "research",
+            "active_page": "edit_action_research",
         },
     )
 
@@ -179,7 +301,39 @@ def upload_lesson_plan(request):
             "upload_title": "Upload Lesson Plan",
             "upload_description": "Add a lesson plan with its teaching details.",
             "upload_button_label": "Upload Lesson Plan",
+            "dashboard_type": "lesson_plans",
             "active_page": "upload_lesson_plan",
+        },
+    )
+
+
+@staff_member_required
+def edit_lesson_plan(request, pk):
+    lesson_plan = get_object_or_404(LessonPlanModel, pk=pk)
+    if request.method == "POST":
+        form = LessonPlanEditForm(
+            request.POST,
+            request.FILES,
+            instance=lesson_plan,
+        )
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Lesson plan updated successfully.")
+            return redirect("lesson_plan_dashboard")
+        messages.error(request, "Please correct the lesson plan form errors.")
+    else:
+        form = LessonPlanEditForm(instance=lesson_plan)
+
+    return render(
+        request,
+        "dashboard/research_lesson_dashboard.html",
+        {
+            "upload_form": form,
+            "upload_title": "Edit Lesson Plan",
+            "upload_description": "Update this lesson plan and its approval status.",
+            "upload_button_label": "Save Changes",
+            "dashboard_type": "lesson_plans",
+            "active_page": "edit_lesson_plan",
         },
     )
 

@@ -4,7 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | Action Research</title>
+    <title>
+        {% if upload_form %}
+            {{ upload_title }}
+        {% elif dashboard_page == "files" and dashboard_type == "lesson_plans" %}
+            Lesson Plan Files
+        {% elif dashboard_page == "files" %}
+            Action Research Files
+        {% elif dashboard_type == "lesson_plans" %}
+            Lesson Plan Dashboard
+        {% else %}
+            Action Research Dashboard
+        {% endif %}
+        | CollegeBox
+    </title>
     <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
@@ -29,14 +42,29 @@
         <div class="menu-label">MENU</div>
 
         <nav>
-            <a href="{% url 'dashboard' %}" class="nav-link{% if active_page == 'dashboard' %} active{% endif %}">
+            <a href="{% url 'action_research_dashboard_overview' %}" class="nav-link{% if active_page == 'action_research_dashboard_overview' %} active{% endif %}">
                 <i class="fas fa-chart-pie"></i>
-                Dashboard
+                Action Research Overview
+            </a>
+
+            <a href="{% url 'action_research_dashboard' %}" class="nav-link{% if active_page == 'action_research_dashboard' or active_page == 'edit_action_research' %} active{% endif %}">
+                <i class="fas fa-file-alt"></i>
+                Action Research Files
             </a>
 
             <a href="{% url 'upload_action_research' %}" class="nav-link{% if active_page == 'upload_action_research' %} active{% endif %}">
                 <i class="fas fa-upload"></i>
                 Upload Research
+            </a>
+
+            <a href="{% url 'lesson_plan_dashboard_overview' %}" class="nav-link{% if active_page == 'lesson_plan_dashboard_overview' %} active{% endif %}">
+                <i class="fas fa-chart-pie"></i>
+                Lesson Plan Overview
+            </a>
+
+            <a href="{% url 'lesson_plan_dashboard' %}" class="nav-link{% if active_page == 'lesson_plan_dashboard' or active_page == 'edit_lesson_plan' %} active{% endif %}">
+                <i class="fas fa-list"></i>
+                Lesson Plan Files
             </a>
 
             <a href="{% url 'upload_lesson_plan' %}" class="nav-link{% if active_page == 'upload_lesson_plan' %} active{% endif %}">
@@ -52,7 +80,7 @@
                 </div>
                 <div class="profile-info">
                     <strong>{{ request.user.username }}</strong>
-                    <small>Administrator</small>
+                    <small>Staff member</small>
                 </div>
             </div>
 
@@ -68,12 +96,32 @@
 
         <header class="topbar">
             <div>
-                <h1>{% if upload_form %}{{ upload_title }}{% else %}Dashboard{% endif %}</h1>
+                <h1>
+                    {% if upload_form %}
+                        {{ upload_title }}
+                    {% elif dashboard_page == "files" and dashboard_type == "lesson_plans" %}
+                        Lesson Plan Files
+                    {% elif dashboard_page == "files" %}
+                        Action Research Files
+                    {% elif dashboard_type == "lesson_plans" %}
+                        Lesson Plan Dashboard
+                    {% else %}
+                        Action Research Dashboard
+                    {% endif %}
+                </h1>
                 <p>
                     {% if upload_form %}
                         {{ upload_description }}
+                    {% elif dashboard_page == "files" and dashboard_type == "lesson_plans" %}
+                        Search, filter, and browse the lesson plan library.
+                    {% elif dashboard_page == "files" %}
+                        Search, filter, and browse the action research library.
                     {% else %}
-                        Welcome back, {{ request.user.username }}. Here's what's happening.
+                        {% if dashboard_type == "lesson_plans" %}
+                            Manage lesson plan uploads and approvals, {{ request.user.username }}.
+                        {% else %}
+                            Manage action research uploads and approvals, {{ request.user.username }}.
+                        {% endif %}
                     {% endif %}
                 </p>
             </div>
@@ -99,7 +147,7 @@
                         <h3>{{ upload_title }}</h3>
                         <p>{{ upload_description }}</p>
                     </div>
-                    <i class="fas {% if active_page == 'upload_action_research' %}fa-file-alt{% else %}fa-book{% endif %} heading-icon"></i>
+                    <i class="fas {% if active_page == 'upload_action_research' or active_page == 'edit_action_research' %}fa-file-alt{% else %}fa-book{% endif %} heading-icon"></i>
                 </div>
 
                 <form method="post" enctype="multipart/form-data" class="upload-form">
@@ -120,20 +168,30 @@
                         {{ upload_button_label }}
                     </button>
                 </form>
+                {% if active_page == "edit_action_research" %}
+                    <a href="{% url 'action_research_dashboard' %}" class="filter-clear">Cancel and return to files</a>
+                {% elif active_page == "edit_lesson_plan" %}
+                    <a href="{% url 'lesson_plan_dashboard' %}" class="filter-clear">Cancel and return to files</a>
+                {% endif %}
             </section>
         {% else %}
 
-        <!-- Statistics -->
+        {% if dashboard_page == "overview" %}
         <section class="stats-grid">
-
             <div class="stat-card">
                 <div class="stat-icon blue">
-                    <i class="fas fa-file-alt"></i>
+                    <i class="fas {% if dashboard_type == 'lesson_plans' %}fa-book{% else %}fa-file-alt{% endif %}"></i>
                 </div>
                 <div>
-                    <p>Total Research</p>
-                    <h2>{{ total_research }}</h2>
-                    <small>Research documents</small>
+                    {% if dashboard_type == "lesson_plans" %}
+                        <p>Total Lesson Plans</p>
+                        <h2>{{ total_lesson_plans }}</h2>
+                        <small>Uploaded lesson plans</small>
+                    {% else %}
+                        <p>Total Research</p>
+                        <h2>{{ total_research }}</h2>
+                        <small>Research documents</small>
+                    {% endif %}
                 </div>
             </div>
 
@@ -142,9 +200,15 @@
                     <i class="fas fa-check-circle"></i>
                 </div>
                 <div>
-                    <p>Approved Research</p>
-                    <h2>{{ approved_research }}</h2>
-                    <small>Approved documents</small>
+                    {% if dashboard_type == "lesson_plans" %}
+                        <p>Approved Lesson Plans</p>
+                        <h2>{{ approved_lesson_plans }}</h2>
+                        <small>Approved teaching resources</small>
+                    {% else %}
+                        <p>Approved Research</p>
+                        <h2>{{ approved_research }}</h2>
+                        <small>Approved research documents</small>
+                    {% endif %}
                 </div>
             </div>
 
@@ -153,55 +217,30 @@
                     <i class="fas fa-clock"></i>
                 </div>
                 <div>
-                    <p>Pending Research</p>
-                    <h2>{{ pending_research }}</h2>
-                    <small>Awaiting approval</small>
+                    {% if dashboard_type == "lesson_plans" %}
+                        <p>Pending Lesson Plans</p>
+                        <h2>{{ pending_lesson_plans }}</h2>
+                        <small>Awaiting approval</small>
+                    {% else %}
+                        <p>Pending Research</p>
+                        <h2>{{ pending_research }}</h2>
+                        <small>Awaiting approval</small>
+                    {% endif %}
                 </div>
             </div>
-
-            <div class="stat-card">
-                <div class="stat-icon purple">
-                    <i class="fas fa-users"></i>
-                </div>
-                <div>
-                    <p>Total Users</p>
-                    <h2>{{ total_users }}</h2>
-                    <small>Registered accounts</small>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-icon teal">
-                    <i class="fas fa-book"></i>
-                </div>
-                <div>
-                    <p>Lesson Plans</p>
-                    <h2>{{ total_lesson_plans }}</h2>
-                    <small>Uploaded lesson plans</small>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-icon red">
-                    <i class="fas fa-hourglass-half"></i>
-                </div>
-                <div>
-                    <p>Pending Lessons</p>
-                    <h2>{{ pending_lesson_plans }}</h2>
-                    <small>Awaiting approval</small>
-                </div>
-            </div>
-
         </section>
 
-        <!-- Middle section -->
         <section class="content-grid">
-
             <div class="panel">
                 <div class="panel-heading">
                     <div>
-                        <h3>Research by Subject</h3>
-                        <p>Distribution of uploaded research documents</p>
+                        {% if dashboard_type == "lesson_plans" %}
+                            <h3>Lesson Plans by Subject</h3>
+                            <p>Distribution of uploaded lesson plans</p>
+                        {% else %}
+                            <h3>Research by Subject</h3>
+                            <p>Distribution of uploaded research documents</p>
+                        {% endif %}
                     </div>
                     <i class="fas fa-chart-bar heading-icon"></i>
                 </div>
@@ -215,12 +254,14 @@
                             </div>
                             <div class="progress-track">
                                 <div class="progress-fill"
-                                     style="width: {% widthratio item.total total_research 100 %}%">
+                                     style="width: {% if dashboard_type == 'lesson_plans' %}{% widthratio item.total total_lesson_plans 100 %}{% else %}{% widthratio item.total total_research 100 %}{% endif %}%">
                                 </div>
                             </div>
                         </div>
                     {% empty %}
-                        <p class="empty-state">No research documents available yet.</p>
+                        <p class="empty-state">
+                            {% if dashboard_type == "lesson_plans" %}No lesson plans available yet.{% else %}No research documents available yet.{% endif %}
+                        </p>
                     {% endfor %}
                 </div>
             </div>
@@ -229,110 +270,132 @@
                 <div class="panel-heading">
                     <div>
                         <h3>Approval Overview</h3>
-                        <p>Content approval status</p>
+                        <p>
+                            {% if dashboard_type == "lesson_plans" %}Lesson plan approval status{% else %}Action research approval status{% endif %}
+                        </p>
                     </div>
                     <i class="fas fa-clipboard-check heading-icon"></i>
                 </div>
 
                 <div class="approval-row">
                     <div>
-                        <span>Research approved</span>
-                        <strong>{{ approved_research }}</strong>
+                        {% if dashboard_type == "lesson_plans" %}
+                            <span>Lesson plans approved</span>
+                            <strong>{{ approved_lesson_plans }}</strong>
+                        {% else %}
+                            <span>Research approved</span>
+                            <strong>{{ approved_research }}</strong>
+                        {% endif %}
                     </div>
                     <span class="status approved">Approved</span>
                 </div>
 
                 <div class="approval-row">
                     <div>
-                        <span>Research pending</span>
-                        <strong>{{ pending_research }}</strong>
-                    </div>
-                    <span class="status pending">Pending</span>
-                </div>
-
-                <div class="approval-row">
-                    <div>
-                        <span>Lessons approved</span>
-                        <strong>{{ approved_lesson_plans }}</strong>
-                    </div>
-                    <span class="status approved">Approved</span>
-                </div>
-
-                <div class="approval-row">
-                    <div>
-                        <span>Lessons pending</span>
-                        <strong>{{ pending_lesson_plans }}</strong>
+                        {% if dashboard_type == "lesson_plans" %}
+                            <span>Lesson plans pending</span>
+                            <strong>{{ pending_lesson_plans }}</strong>
+                        {% else %}
+                            <span>Research pending</span>
+                            <strong>{{ pending_research }}</strong>
+                        {% endif %}
                     </div>
                     <span class="status pending">Pending</span>
                 </div>
             </div>
-
         </section>
+        {% endif %}
 
-        <!-- Recent research -->
-        <section class="panel table-panel">
+        {% if dashboard_page == "overview" %}
+        <section class="panel">
             <div class="panel-heading">
                 <div>
-                    <h3>Recent Research Uploads</h3>
-                    <p>The latest research documents added to the platform</p>
+                    {% if dashboard_type == "lesson_plans" %}
+                        <h3>Manage Lesson Plan Files</h3>
+                        <p>Search, filter, and review all lesson plan documents.</p>
+                    {% else %}
+                        <h3>Manage Action Research Files</h3>
+                        <p>Search, filter, and review all action research documents.</p>
+                    {% endif %}
                 </div>
-                <a href="{% url 'upload_action_research' %}" class="view-all">
-                    Upload <i class="fas fa-arrow-right"></i>
+                <i class="fas fa-list heading-icon"></i>
+            </div>
+            {% if dashboard_type == "lesson_plans" %}
+                <a href="{% url 'lesson_plan_dashboard' %}" class="admin-button">
+                    Browse lesson plan files
+                    <i class="fas fa-arrow-right"></i>
                 </a>
-            </div>
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Research Topic</th>
-                            <th>Subject</th>
-                            <th>Researcher</th>
-                            <th>Date Uploaded</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for research in recent_research %}
-                        <tr>
-                            <td class="topic-cell">{{ research.topic }}</td>
-                            <td>{{ research.get_subject_display }}</td>
-                            <td>{{ research.researcher|default:"Not specified" }}</td>
-                            <td>{{ research.date_uploaded|date:"M d, Y" }}</td>
-                            <td>
-                                {% if research.is_approved %}
-                                    <span class="status approved">Approved</span>
-                                {% else %}
-                                    <span class="status pending">Pending</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="empty-state">
-                                No research uploads found.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+            {% else %}
+                <a href="{% url 'action_research_dashboard' %}" class="admin-button">
+                    Browse action research files
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            {% endif %}
         </section>
-
-        <!-- Recent lesson plans -->
+        {% elif dashboard_type == "lesson_plans" %}
         <section class="panel table-panel">
             <div class="panel-heading">
                 <div>
-                    <h3>Recent Lesson Plans</h3>
-                    <p>Recently uploaded teaching resources</p>
+                    <h3>Lesson Plan Files</h3>
+                    <p>Search and filter the full lesson plan library.</p>
                 </div>
                 <a href="{% url 'upload_lesson_plan' %}" class="view-all">
                     Upload <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
 
+            <form method="get" class="dashboard-filter-form">
+                <div class="dashboard-filter-field">
+                    <label for="file-search">Search all lesson plans</label>
+                    <input id="file-search" type="search" name="q" value="{{ search_query }}" placeholder="Indicator, subject, strand, file name...">
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="subject-filter">Subject</label>
+                    <select id="subject-filter" name="subject">
+                        <option value="">All subjects</option>
+                        {% for value, label in subject_options %}
+                            <option value="{{ value }}"{% if selected_filters.subject == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="class-filter">Class</label>
+                    <select id="class-filter" name="class_level">
+                        <option value="">All classes</option>
+                        {% for value, label in class_level_options %}
+                            <option value="{{ value }}"{% if selected_filters.class_level == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="term-filter">Term</label>
+                    <select id="term-filter" name="term">
+                        <option value="">All terms</option>
+                        {% for value, label in term_options %}
+                            <option value="{{ value }}"{% if selected_filters.term == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="status-filter">Approval</label>
+                    <select id="status-filter" name="status">
+                        <option value="">All statuses</option>
+                        {% for value, label in status_options %}
+                            <option value="{{ value }}"{% if selected_filters.status == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dashboard-filter-actions">
+                    <button type="submit" class="filter-submit">Filter files</button>
+                    <a href="{% url 'lesson_plan_dashboard' %}" class="filter-clear">Clear</a>
+                </div>
+            </form>
+
+            <p class="file-results-count">
+                Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} lesson plan{{ page_obj.paginator.count|pluralize }}.
+            </p>
             <div class="table-wrapper">
-                <table>
+                <table class="dashboard-file-table">
                     <thead>
                         <tr>
                             <th>Indicator</th>
@@ -340,17 +403,30 @@
                             <th>Class</th>
                             <th>Term</th>
                             <th>Week</th>
+                            <th>Uploaded By</th>
+                            <th>Price</th>
                             <th>Status</th>
+                            <th>File</th>
+                            <th>Edit</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for lesson in recent_lesson_plans %}
+                        {% for lesson in page_obj %}
                         <tr>
-                            <td class="topic-cell">{{ lesson.indicator }}</td>
+                            <td class="topic-cell">
+                                <a
+                                    class="file-link"
+                                    href="{% url 'edit_lesson_plan' lesson.pk %}"
+                                    title="{{ lesson.indicator }}"
+                                    aria-label="Edit {{ lesson.indicator }}"
+                                >{{ lesson.indicator }}</a>
+                            </td>
                             <td>{{ lesson.get_subject_display }}</td>
                             <td>{{ lesson.class_level }}</td>
                             <td>{{ lesson.term }}</td>
                             <td>{{ lesson.week }}</td>
+                            <td>{{ lesson.uploaded_by|default:"Not specified" }}</td>
+                            <td>GH₵{{ lesson.price }}</td>
                             <td>
                                 {% if lesson.is_approved %}
                                     <span class="status approved">Approved</span>
@@ -358,10 +434,20 @@
                                     <span class="status pending">Pending</span>
                                 {% endif %}
                             </td>
+                            <td>
+                                {% if lesson.file %}
+                                    <a class="file-link" href="{{ lesson.file.url }}" target="_blank" rel="noopener">Open file</a>
+                                {% else %}
+                                    <span>Not uploaded</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="file-link" href="{% url 'edit_lesson_plan' lesson.pk %}">Edit details</a>
+                            </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="6" class="empty-state">
+                            <td colspan="10" class="empty-state">
                                 No lesson plans found.
                             </td>
                         </tr>
@@ -369,8 +455,132 @@
                     </tbody>
                 </table>
             </div>
+            {% if page_obj.has_other_pages %}
+                <nav class="dashboard-pagination" aria-label="Lesson plan pages">
+                    {% if page_obj.has_previous %}
+                        <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% endif %}
+                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
         </section>
+        {% else %}
+        <section class="panel table-panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>Action Research Files</h3>
+                    <p>Search and filter the full action research library.</p>
+                </div>
+                <a href="{% url 'upload_action_research' %}" class="view-all">
+                    Upload <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
 
+            <form method="get" class="dashboard-filter-form">
+                <div class="dashboard-filter-field">
+                    <label for="file-search">Search all action research</label>
+                    <input id="file-search" type="search" name="q" value="{{ search_query }}" placeholder="Topic, subject, researcher, file name...">
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="subject-filter">Subject</label>
+                    <select id="subject-filter" name="subject">
+                        <option value="">All subjects</option>
+                        {% for value, label in subject_options %}
+                            <option value="{{ value }}"{% if selected_filters.subject == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="status-filter">Approval</label>
+                    <select id="status-filter" name="status">
+                        <option value="">All statuses</option>
+                        {% for value, label in status_options %}
+                            <option value="{{ value }}"{% if selected_filters.status == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dashboard-filter-actions">
+                    <button type="submit" class="filter-submit">Filter files</button>
+                    <a href="{% url 'action_research_dashboard' %}" class="filter-clear">Clear</a>
+                </div>
+            </form>
+
+            <p class="file-results-count">
+                Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} action research file{{ page_obj.paginator.count|pluralize }}.
+            </p>
+            <div class="table-wrapper">
+                <table class="dashboard-file-table">
+                    <thead>
+                        <tr>
+                            <th>Research Topic</th>
+                            <th>Subject</th>
+                            <th>Researcher</th>
+                            <th>Date Uploaded</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>File</th>
+                            <th>Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for research in page_obj %}
+                        <tr>
+                            <td class="topic-cell">
+                                <a
+                                    class="file-link"
+                                    href="{% url 'edit_action_research' research.pk %}"
+                                    title="{{ research.topic }}"
+                                    aria-label="Edit {{ research.topic }}"
+                                >{{ research.topic }}</a>
+                            </td>
+                            <td>{{ research.get_subject_display }}</td>
+                            <td>{{ research.researcher|default:"Not specified" }}</td>
+                            <td>{{ research.date_uploaded|date:"M d, Y" }}</td>
+                            <td>GH₵{{ research.price }}</td>
+                            <td>
+                                {% if research.is_approved %}
+                                    <span class="status approved">Approved</span>
+                                {% else %}
+                                    <span class="status pending">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if research.file %}
+                                    <a class="file-link" href="{{ research.file.url }}" target="_blank" rel="noopener">Open file</a>
+                                {% else %}
+                                    <span>Not uploaded</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="file-link" href="{% url 'edit_action_research' research.pk %}">Edit details</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                No research uploads found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if page_obj.has_other_pages %}
+                <nav class="dashboard-pagination" aria-label="Action research pages">
+                    {% if page_obj.has_previous %}
+                        <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% endif %}
+                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </section>
+        {% endif %}
         {% endif %}
 
         <footer class="footer">

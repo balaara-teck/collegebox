@@ -410,6 +410,39 @@ class DashboardUploadTests(TestCase):
         self.assertEqual(research.file.name, "uploads/water-research.pdf")
         self.assertFalse(research.is_approved)
 
+    def test_staff_can_edit_any_action_research_from_dashboard(self):
+        research = ActionResearchModel.objects.create(
+            topic="Original research",
+            subject="Science",
+            researcher="Original author",
+            file="uploads/original-research.pdf",
+            price="2.50",
+            chapter="Chapter 1",
+        )
+        edit_url = reverse("edit_action_research", args=(research.pk,))
+
+        page = self.client.get(edit_url)
+        response = self.client.post(
+            edit_url,
+            {
+                "topic": "Updated research",
+                "subject": "Mathematics",
+                "researcher": "Updated author",
+                "price": "4.00",
+                "chapter": "Chapter 2",
+                "is_approved": "on",
+            },
+        )
+
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Edit Action Research")
+        self.assertRedirects(response, reverse("action_research_dashboard"))
+        research.refresh_from_db()
+        self.assertEqual(research.topic, "Updated research")
+        self.assertEqual(research.subject, "Mathematics")
+        self.assertEqual(research.file.name, "uploads/original-research.pdf")
+        self.assertTrue(research.is_approved)
+
     def test_staff_can_upload_lesson_plan(self):
         response = self.post_upload("upload_lesson_plan", {
             "subject": "Science",
@@ -435,6 +468,48 @@ class DashboardUploadTests(TestCase):
         self.assertEqual(lesson_plan.uploaded_by, self.staff_user.username)
         self.assertFalse(lesson_plan.is_approved)
 
+    def test_staff_can_edit_any_lesson_plan_from_dashboard(self):
+        lesson_plan = LessonPlanModel.objects.create(
+            subject="Science",
+            class_level="Basic 1",
+            term="First Term",
+            week=1,
+            strand="Original strand",
+            sub_strand="Original sub-strand",
+            indicator="Original indicator",
+            file="lesson_plans/original-lesson.pdf",
+            uploaded_by=self.staff_user.username,
+            price="2.50",
+        )
+        edit_url = reverse("edit_lesson_plan", args=(lesson_plan.pk,))
+
+        page = self.client.get(edit_url)
+        response = self.client.post(
+            edit_url,
+            {
+                "subject": "Mathematics",
+                "class_level": "Basic 2",
+                "term": "Second Term",
+                "week": "3",
+                "strand": "Updated strand",
+                "sub_strand": "Updated sub-strand",
+                "indicator": "Updated indicator",
+                "uploaded_by": "Updated uploader",
+                "price": "4.00",
+                "is_approved": "on",
+            },
+        )
+
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Edit Lesson Plan")
+        self.assertRedirects(response, reverse("lesson_plan_dashboard"))
+        lesson_plan.refresh_from_db()
+        self.assertEqual(lesson_plan.indicator, "Updated indicator")
+        self.assertEqual(lesson_plan.class_level, "Basic 2")
+        self.assertEqual(lesson_plan.file.name, "lesson_plans/original-lesson.pdf")
+        self.assertEqual(lesson_plan.uploaded_by, "Updated uploader")
+        self.assertTrue(lesson_plan.is_approved)
+
     def test_non_staff_cannot_access_dashboard_uploads(self):
         self.client.logout()
         user = get_user_model().objects.create_user(
@@ -444,7 +519,10 @@ class DashboardUploadTests(TestCase):
         self.client.force_login(user)
 
         for route_name in (
-            "dashboard",
+            "action_research_dashboard",
+            "action_research_dashboard_overview",
+            "lesson_plan_dashboard",
+            "lesson_plan_dashboard_overview",
             "upload_action_research",
             "upload_lesson_plan",
         ):
@@ -452,10 +530,241 @@ class DashboardUploadTests(TestCase):
                 response = self.client.get(reverse(route_name))
                 self.assertEqual(response.status_code, 302)
 
-    def test_dashboard_shows_analytics_and_no_admin_links(self):
+        edit_response = self.client.get(
+            reverse("edit_action_research", args=(1,))
+        )
+        self.assertEqual(edit_response.status_code, 302)
+        lesson_edit_response = self.client.get(
+            reverse("edit_lesson_plan", args=(1,))
+        )
+        self.assertEqual(lesson_edit_response.status_code, 302)
+
+    def test_legacy_dashboard_url_redirects_to_action_research_dashboard(self):
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, "Research by Subject")
+        self.assertRedirects(
+            response,
+            reverse("action_research_dashboard"),
+            status_code=301,
+        )
+
+    def test_staff_home_sidebar_links_to_both_content_dashboards(self):
+        response = self.client.get(reverse("home"))
+        sidebar = response.content.decode().split("<aside", 1)[1].split(
+            "</aside>",
+            1,
+        )[0]
+
+        self.assertIn(
+            reverse("action_research_dashboard"),
+            sidebar,
+        )
+        self.assertIn(
+            reverse("lesson_plan_dashboard"),
+            sidebar,
+        )
+        self.assertIn("Staff Tools", sidebar)
+        self.assertNotIn(reverse("my_store"), sidebar)
+        self.assertNotIn('id="subjectsToggle"', sidebar)
+        self.assertNotIn("Introduction To Research", sidebar)
+
+    def test_non_staff_home_sidebar_hides_content_dashboards(self):
+        self.client.logout()
+        user = get_user_model().objects.create_user(
+            username="home-visitor",
+            password="test-password",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("home"))
+        sidebar = response.content.decode().split("<aside", 1)[1].split(
+            "</aside>",
+            1,
+        )[0]
+
+        self.assertNotContains(
+            response,
+            reverse("action_research_dashboard"),
+        )
+        self.assertNotContains(
+            response,
+            reverse("lesson_plan_dashboard"),
+        )
+        self.assertIn(reverse("my_store"), sidebar)
+        self.assertIn('id="subjectsToggle"', sidebar)
+        self.assertIn("Introduction To Research", sidebar)
+
+    def test_action_research_dashboard_is_a_dedicated_file_list_page(self):
+        response = self.client.get(reverse("action_research_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Action Research Files")
+        self.assertContains(response, "Search all action research")
+        self.assertNotContains(response, "Research by Subject")
         self.assertContains(response, reverse("upload_action_research"))
         self.assertContains(response, reverse("upload_lesson_plan"))
         self.assertNotContains(response, "/admin/")
+        self.assertNotIn("total_lesson_plans", response.context)
+        self.assertNotIn("total_research", response.context)
+
+    def test_action_research_overview_is_separate_from_file_search(self):
+        response = self.client.get(
+            reverse("action_research_dashboard_overview")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Action Research Dashboard")
+        self.assertContains(response, "Research by Subject")
+        self.assertContains(response, "Manage Action Research Files")
+        self.assertNotContains(response, "Search all action research")
+        self.assertNotIn("page_obj", response.context)
+
+    def test_lesson_plan_dashboard_is_a_dedicated_file_list_page(self):
+        response = self.client.get(
+            reverse("lesson_plan_dashboard"),
+            {
+                "q": "",
+                "subject": "",
+                "class_level": "",
+                "term": "",
+                "status": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Lesson Plan Files")
+        self.assertContains(response, "Search all lesson plans")
+        self.assertNotContains(response, "Lesson Plans by Subject")
+        self.assertNotContains(response, "Research by Subject")
+        self.assertContains(response, reverse("upload_lesson_plan"))
+        self.assertNotIn("total_research", response.context)
+        self.assertNotIn("total_lesson_plans", response.context)
+
+    def test_lesson_plan_overview_is_separate_from_file_search(self):
+        response = self.client.get(reverse("lesson_plan_dashboard_overview"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Lesson Plan Dashboard")
+        self.assertContains(response, "Lesson Plans by Subject")
+        self.assertContains(response, "Manage Lesson Plan Files")
+        self.assertNotContains(response, "Search all lesson plans")
+        self.assertNotIn("page_obj", response.context)
+
+    def test_action_research_dashboard_searches_filters_and_paginates_files(self):
+        ActionResearchModel.objects.bulk_create(
+            [
+                ActionResearchModel(
+                    topic=(
+                        "Distinctive action research"
+                        if index == 20
+                        else f"Research item {index}"
+                    ),
+                    subject="Science",
+                    researcher="CollegeBox staff",
+                    chapter="Unique chapter" if index == 20 else "Chapter 1",
+                    file=f"uploads/research-{index}.pdf",
+                    is_approved=True,
+                )
+                for index in range(21)
+            ]
+        )
+        url = reverse("action_research_dashboard")
+
+        first_page = self.client.get(url, {"subject": "Science", "status": "approved"})
+        second_page = self.client.get(
+            url,
+            {"subject": "Science", "status": "approved", "page": "2"},
+        )
+        search_page = self.client.get(url, {"q": "Unique chapter"})
+
+        self.assertEqual(first_page.context["page_obj"].paginator.count, 21)
+        self.assertEqual(len(first_page.context["page_obj"]), 20)
+        self.assertEqual(first_page.context["pagination_query"], "subject=Science&status=approved")
+        first_research = first_page.context["page_obj"][0]
+        self.assertContains(
+            first_page,
+            reverse("edit_action_research", args=(first_research.pk,)),
+        )
+        self.assertEqual(len(second_page.context["page_obj"]), 1)
+        self.assertEqual(search_page.context["page_obj"].paginator.count, 1)
+        self.assertContains(first_page, "Page 1 of 2")
+    def test_lesson_plan_dashboard_searches_filters_and_paginates_files(self):
+        LessonPlanModel.objects.bulk_create(
+            [
+                LessonPlanModel(
+                    subject="Science",
+                    class_level="Basic 1",
+                    term="First Term",
+                    week=index + 1,
+                    strand=(
+                        "Unique plant strand"
+                        if index == 20
+                        else "Living things"
+                    ),
+                    sub_strand="Plants",
+                    indicator=f"Lesson indicator {index}",
+                    file=f"lesson_plans/plan-{index}.pdf",
+                    uploaded_by="CollegeBox staff",
+                    is_approved=False,
+                )
+                for index in range(21)
+            ]
+        )
+        url = reverse("lesson_plan_dashboard")
+
+        first_page = self.client.get(
+            url,
+            {
+                "subject": "Science",
+                "class_level": "Basic 1",
+                "term": "First Term",
+                "status": "pending",
+            },
+        )
+        second_page = self.client.get(
+            url,
+            {
+                "subject": "Science",
+                "class_level": "Basic 1",
+                "term": "First Term",
+                "status": "pending",
+                "page": "2",
+            },
+        )
+        search_page = self.client.get(url, {"q": "Unique plant strand"})
+
+        self.assertEqual(first_page.context["page_obj"].paginator.count, 21)
+        self.assertEqual(len(first_page.context["page_obj"]), 20)
+        self.assertEqual(len(second_page.context["page_obj"]), 1)
+        self.assertEqual(search_page.context["page_obj"].paginator.count, 1)
+        first_lesson = first_page.context["page_obj"][0]
+        self.assertContains(
+            first_page,
+            reverse("edit_lesson_plan", args=(first_lesson.pk,)),
+        )
+        self.assertContains(first_page, "Page 1 of 2")
+
+
+class LogoutPageTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="logout-user",
+            password="test-password",
+        )
+        self.client.force_login(self.user)
+
+    def test_logout_confirmation_is_styled_and_post_still_signs_out(self):
+        url = reverse("account_logout")
+
+        page = self.client.get(url)
+
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Sign out?")
+        self.assertContains(page, "logout-user")
+        self.assertContains(page, "Keep me signed in")
+        self.assertContains(page, "bg-rose-600")
+
+        response = self.client.post(url)
+
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("_auth_user_id", self.client.session)
