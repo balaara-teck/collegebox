@@ -286,3 +286,10 @@ html.dark .q-quix-theme-toggle:hover {
         grid-template-columns: 1fr;
     }
 }
+
+body.q-quix-flow > header,
+body.q-quix-staff .staff-navigation {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+}

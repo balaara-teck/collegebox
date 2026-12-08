@@ -243,6 +243,16 @@ class QQuixStaffManagementTests(TestCase):
         )
         self.category.created_by = other_staff
         self.category.save(update_fields=("created_by",))
+        Question.objects.create(
+            subject=self.subject,
+            text="What is 2 + 2?",
+            option_a="3",
+            option_b="4",
+            option_c="5",
+            option_d="6",
+            correct_option="B",
+            created_by=self.staff,
+        )
         self.client.force_login(self.staff)
 
         dashboard = self.client.get(reverse("q_quix:staff_dashboard"))
@@ -257,6 +267,100 @@ class QQuixStaffManagementTests(TestCase):
         self.assertContains(dashboard, other_staff.username)
         self.assertEqual(category_list.status_code, 200)
         self.assertContains(category_list, other_staff.username)
+        self.assertContains(category_list, "Subjects")
+        self.assertContains(category_list, "Questions")
+        self.assertEqual(
+            category_list.context["page_obj"][0].subject_count,
+            1,
+        )
+        self.assertEqual(
+            category_list.context["page_obj"][0].question_count,
+            1,
+        )
+
+    def test_staff_dashboard_paginates_categories_and_subjects_independently(self):
+        for index in range(10):
+            ExamCategory.objects.create(
+                name=f"Category {index:02}",
+                slug=f"category-{index:02}",
+            )
+            Subject.objects.create(
+                category=self.category,
+                name=f"Subject {index:02}",
+                slug=f"subject-{index:02}",
+            )
+
+        response = self.client.get(
+            reverse("q_quix:staff_dashboard"),
+            {"category_page": "2", "subject_page": "2"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        categories = response.context["categories"]
+        subjects = response.context["subjects"]
+        self.assertEqual(categories.paginator.count, 11)
+        self.assertEqual(categories.number, 2)
+        self.assertEqual(len(categories), 1)
+        self.assertEqual(subjects.paginator.count, 11)
+        self.assertEqual(subjects.number, 2)
+        self.assertEqual(len(subjects), 1)
+        self.assertContains(response, "?category_page=1&amp;subject_page=2")
+        self.assertContains(response, "?category_page=2&amp;subject_page=1")
+
+    def test_staff_question_filters_show_total_matching_count_across_pages(self):
+        self.make_question()
+        Question.objects.bulk_create(
+            [
+                Question(
+                    subject=self.subject,
+                    text=f"Matching question {index}",
+                    option_a="A",
+                    option_b="B",
+                    option_c="C",
+                    option_d="D",
+                    correct_option="A",
+                )
+                for index in range(20)
+            ]
+        )
+        other_subject = Subject.objects.create(
+            category=self.category,
+            name="Science",
+            slug="science",
+        )
+        Question.objects.create(
+            subject=other_subject,
+            text="Question in another subject",
+            option_a="A",
+            option_b="B",
+            option_c="C",
+            option_d="D",
+            correct_option="A",
+        )
+
+        response = self.client.get(
+            reverse(
+                "q_quix:staff_resource_list",
+                kwargs={"resource": "questions"},
+            ),
+            {
+                "category": self.category.slug,
+                "subject": self.subject.pk,
+                "page": "2",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_question_count"], 21)
+        self.assertEqual(response.context["page_obj"].paginator.count, 21)
+        self.assertEqual(len(response.context["page_obj"]), 1)
+        self.assertEqual(response.context["selected_category"], self.category.slug)
+        self.assertEqual(response.context["selected_subject"], self.subject.pk)
+        self.assertContains(response, "Total matching questions:")
+        self.assertContains(
+            response,
+            f"?category={self.category.slug}&amp;subject={self.subject.pk}&amp;page=1",
+        )
 
     def test_staff_pages_render_and_preview_answer_is_protected(self):
         self.assertContains(
@@ -504,6 +608,45 @@ class QQuixExamFlowTests(TestCase):
                 "unanswered_count": 2,
             },
         )
+
+    def test_global_question_number_counts_each_prior_question_once(self):
+        questions = self.add_questions(3)
+        now = timezone.now()
+        for _ in range(2):
+            previous_attempt = ExamAttempt.objects.create(
+                user=self.user,
+                subject=self.subject,
+                status=ExamAttempt.Status.SUBMITTED,
+                total_questions=2,
+            )
+            AttemptQuestion.objects.bulk_create(
+                [
+                    AttemptQuestion(
+                        attempt=previous_attempt,
+                        question=question,
+                        position=position,
+                        status=AttemptQuestion.Status.ANSWERED,
+                        selected_option="A",
+                        is_correct=True,
+                        question_started_at=now,
+                        answered_at=now,
+                    )
+                    for position, question in enumerate(questions[:2], start=1)
+                ]
+            )
+
+        self.start_exam()
+        attempt = ExamAttempt.objects.get(
+            user=self.user,
+            status=ExamAttempt.Status.IN_PROGRESS,
+        )
+        response = self.client.get(
+            reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        )
+
+        self.assertEqual(attempt.total_questions, 1)
+        self.assertEqual(response.context["question_number"], 3)
+        self.assertContains(response, "Question 3")
 
     def test_active_attempt_resumes_same_path_at_current_question(self):
         self.add_questions(2)
@@ -1212,6 +1355,60 @@ class QQuixQuestionHistoryTests(TestCase):
         self.assertIn("History question 4", second_data["html"])
         self.assertIn("History question 0", second_data["html"])
         self.assertNotIn("Private history", second_data["html"])
+
+    def test_history_shows_only_the_latest_attempt_for_each_question(self):
+        question = Question.objects.create(
+            subject=self.subject,
+            text="A question answered more than once",
+            option_a="Correct",
+            option_b="Incorrect",
+            option_c="Other",
+            option_d="Last",
+            correct_option="A",
+            is_active=True,
+        )
+        older_time = timezone.now() - timedelta(days=1)
+        latest_time = timezone.now()
+        older_attempt = ExamAttempt.objects.create(
+            user=self.user,
+            subject=self.subject,
+            status=ExamAttempt.Status.SUBMITTED,
+            total_questions=1,
+        )
+        latest_attempt = ExamAttempt.objects.create(
+            user=self.user,
+            subject=self.subject,
+            status=ExamAttempt.Status.SUBMITTED,
+            total_questions=1,
+        )
+        AttemptQuestion.objects.create(
+            attempt=older_attempt,
+            question=question,
+            position=1,
+            status=AttemptQuestion.Status.ANSWERED,
+            question_started_at=older_time,
+            answered_at=older_time + timedelta(seconds=1),
+            selected_option="A",
+            is_correct=True,
+        )
+        AttemptQuestion.objects.create(
+            attempt=latest_attempt,
+            question=question,
+            position=1,
+            status=AttemptQuestion.Status.ANSWERED,
+            question_started_at=latest_time,
+            answered_at=latest_time + timedelta(seconds=1),
+            selected_option="B",
+            is_correct=False,
+        )
+
+        response = self.client.get(reverse("q_quix:question_history"))
+        item = response.context["question_items"][0]
+
+        self.assertEqual(response.context["page_obj"].paginator.count, 1)
+        self.assertEqual(len(response.context["question_items"]), 1)
+        self.assertEqual(item.selected_option, "B")
+        self.assertFalse(item.is_correct)
 
     def test_seen_questions_are_not_selected_for_another_attempt(self):
         seen_questions = self.create_history(self.user, 3)

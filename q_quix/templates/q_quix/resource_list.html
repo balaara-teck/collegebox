@@ -14,12 +14,55 @@
     </a>
 </div>
 
-<form method="get" class="mb-5 flex max-w-xl gap-2">
-    <label for="resource-search" class="sr-only">Search {{ resource_title|lower }}</label>
-    <input id="resource-search" type="search" name="q" value="{{ search_term }}" placeholder="Search {{ resource_title|lower }}..."
-           class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2">
-    <button class="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium hover:bg-slate-100">Search</button>
+<form method="get" class="mb-5 flex flex-wrap items-end gap-3">
+    <div class="min-w-56 flex-1">
+        <label for="resource-search" class="mb-1 block text-sm font-semibold text-slate-700">
+            Search {{ resource_title|lower }}
+        </label>
+        <input id="resource-search" type="search" name="q" value="{{ search_term }}" placeholder="Search {{ resource_title|lower }}..."
+               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+    </div>
+    {% if resource == "questions" %}
+        <div>
+            <label for="question-category-filter" class="mb-1 block text-sm font-semibold text-slate-700">
+                Category
+            </label>
+            <select id="question-category-filter" name="category"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-700">
+                <option value="">All categories</option>
+                {% for category in categories %}
+                    <option value="{{ category.slug }}" {% if category.slug == selected_category %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="question-subject-filter" class="mb-1 block text-sm font-semibold text-slate-700">
+                Subject
+            </label>
+            <select id="question-subject-filter" name="subject"
+                    class="max-w-72 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-700">
+                <option value="">All subjects</option>
+                {% for subject in subjects %}
+                    <option value="{{ subject.pk }}" data-category="{{ subject.category.slug }}"
+                            {% if subject.pk == selected_subject %}selected{% endif %}>
+                        {{ subject.category.name }} · {{ subject.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+    <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium hover:bg-slate-100">
+        {% if resource == "questions" %}Apply filters{% else %}Search{% endif %}
+    </button>
 </form>
+
+{% if resource == "questions" %}
+    <p class="mb-3 text-sm text-slate-600" aria-live="polite">
+        Total matching questions: <strong>{{ total_question_count }}</strong>
+    </p>
+{% endif %}
 
 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
     {% if page_obj.object_list %}
@@ -28,6 +71,10 @@
                 <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr>
                         <th class="px-4 py-3">{% if resource == "questions" %}Question{% else %}Name{% endif %}</th>
+                        {% if resource == "categories" %}
+                            <th class="px-4 py-3">Subjects</th>
+                            <th class="px-4 py-3">Questions</th>
+                        {% endif %}
                         {% if resource == "subjects" or resource == "questions" %}
                             <th class="px-4 py-3">Category</th>
                         {% endif %}
@@ -50,6 +97,10 @@
                                     {{ item.name }}
                                 {% endif %}
                             </td>
+                            {% if resource == "categories" %}
+                                <td class="px-4 py-3 text-slate-600">{{ item.subject_count }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ item.question_count }}</td>
+                            {% endif %}
                             {% if resource == "subjects" %}
                                 <td class="px-4 py-3 text-slate-600">{{ item.category.name }}</td>
                             {% elif resource == "questions" %}
@@ -93,11 +144,11 @@
         {% if page_obj.has_other_pages %}
             <nav class="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm" aria-label="Pagination">
                 {% if page_obj.has_previous %}
-                    <a class="font-medium text-indigo-700" href="?{% if search_term %}q={{ search_term|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    <a class="font-medium text-indigo-700" href="?{% if search_term %}q={{ search_term|urlencode }}&amp;{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&amp;{% endif %}{% if selected_subject %}subject={{ selected_subject|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
                 {% else %}<span class="text-slate-400">Previous</span>{% endif %}
                 <span class="text-slate-600">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
                 {% if page_obj.has_next %}
-                    <a class="font-medium text-indigo-700" href="?{% if search_term %}q={{ search_term|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    <a class="font-medium text-indigo-700" href="?{% if search_term %}q={{ search_term|urlencode }}&amp;{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&amp;{% endif %}{% if selected_subject %}subject={{ selected_subject|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
                 {% else %}<span class="text-slate-400">Next</span>{% endif %}
             </nav>
         {% endif %}
@@ -105,4 +156,38 @@
         <p class="p-8 text-center text-sm text-slate-600">No {{ resource_title|lower }} found.</p>
     {% endif %}
 </div>
+
+{% if resource == "questions" %}
+    <script>
+        (() => {
+            const categoryFilter = document.getElementById("question-category-filter");
+            const subjectFilter = document.getElementById("question-subject-filter");
+
+            function updateSubjectOptions() {
+                const category = categoryFilter.value;
+                const selectedSubject = subjectFilter.selectedOptions[0];
+                if (
+                    category &&
+                    selectedSubject &&
+                    selectedSubject.value &&
+                    selectedSubject.dataset.category !== category
+                ) {
+                    subjectFilter.value = "";
+                }
+
+                for (const option of subjectFilter.options) {
+                    const matchesCategory =
+                        !category ||
+                        !option.value ||
+                        option.dataset.category === category;
+                    option.hidden = !matchesCategory;
+                    option.disabled = !matchesCategory;
+                }
+            }
+
+            categoryFilter.addEventListener("change", updateSubjectOptions);
+            updateSubjectOptions();
+        })();
+    </script>
+{% endif %}
 {% endblock %}

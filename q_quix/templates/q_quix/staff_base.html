@@ -19,48 +19,50 @@
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 </head>
 <body class="q-quix q-quix-staff min-h-screen bg-slate-50 text-slate-900">
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-            <a href="{% url 'q_quix:staff_dashboard' %}" class="flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-                    <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
-                </span>
-                <span>
-                    <strong class="block text-lg">Q-Quix</strong>
-                    <span class="text-xs text-slate-500">Staff dashboard</span>
-                </span>
-            </a>
-            <div class="flex flex-wrap items-center gap-3 text-sm">
-                <span class="text-slate-600">Signed in as {{ request.user.get_username }}</span>
-                <a href="{% url 'q_quix:home' %}" class="font-medium text-indigo-700 hover:text-indigo-900">
-                    View Q-Quix
+    <div class="staff-navigation">
+        <header class="border-b border-slate-200 bg-white">
+            <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+                <a href="{% url 'q_quix:staff_dashboard' %}" class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                        <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+                    </span>
+                    <span>
+                        <strong class="block text-lg">Q-Quix</strong>
+                        <span class="text-xs text-slate-500">Staff dashboard</span>
+                    </span>
                 </a>
-                <a href="{% url 'account_logout' %}" class="font-medium text-slate-600 hover:text-slate-900">
-                    Sign out
-                </a>
-                <button id="q-quix-theme-toggle" type="button" class="q-quix-theme-toggle" aria-label="Toggle dark mode">
-                    <i class="fa-solid fa-moon" aria-hidden="true"></i>
-                </button>
+                <div class="flex flex-wrap items-center gap-3 text-sm">
+                    <span class="text-slate-600">Signed in as {{ request.user.get_username }}</span>
+                    <a href="{% url 'q_quix:home' %}" class="font-medium text-indigo-700 hover:text-indigo-900">
+                        View Q-Quix
+                    </a>
+                    <a href="{% url 'account_logout' %}" class="font-medium text-slate-600 hover:text-slate-900">
+                        Sign out
+                    </a>
+                    <button id="q-quix-theme-toggle" type="button" class="q-quix-theme-toggle" aria-label="Toggle dark mode">
+                        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <nav class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 text-sm sm:px-6">
-            <a href="{% url 'q_quix:staff_dashboard' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
-                Dashboard
-            </a>
-            <a href="{% url 'q_quix:staff_resource_list' 'categories' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
-                Categories
-            </a>
-            <a href="{% url 'q_quix:staff_resource_list' 'subjects' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
-                Subjects
-            </a>
-            <a href="{% url 'q_quix:staff_resource_list' 'questions' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
-                Questions
-            </a>
-        </div>
-    </nav>
+        <nav class="border-b border-slate-200 bg-white">
+            <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 text-sm sm:px-6">
+                <a href="{% url 'q_quix:staff_dashboard' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
+                    Dashboard
+                </a>
+                <a href="{% url 'q_quix:staff_resource_list' 'categories' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
+                    Categories
+                </a>
+                <a href="{% url 'q_quix:staff_resource_list' 'subjects' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
+                    Subjects
+                </a>
+                <a href="{% url 'q_quix:staff_resource_list' 'questions' %}" class="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100">
+                    Questions
+                </a>
+            </div>
+        </nav>
+    </div>
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {% if messages %}

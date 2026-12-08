@@ -1,0 +1,48 @@
+{% extends "pages/home.html" %}
+
+{% block title %}CollegeBox | Legal{% endblock %}
+
+{% block content %}
+<main class="min-h-screen px-4 py-12 transition-colors duration-300">
+    <div class="mx-auto max-w-4xl">
+        <header class="mb-8 rounded-2xl border border-blue-100 p-6 dark:border-slate-800">
+            <a href="/"
+               class="mb-5 inline-flex items-center gap-2 text-sm text-blue-600 hover:underline dark:text-blue-400">
+                <i class="fas fa-arrow-left"></i>
+                Back to CollegeBox
+            </a>
+            <h1 class="text-3xl font-bold dark:text-white">Legal policies</h1>
+            <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">
+                Review the terms and policies that apply when you use CollegeBox.
+                These policies are designed for Ghana and preserve mandatory protections
+                that may apply to users in other countries.
+            </p>
+        </header>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            {% for slug, policy in policies %}
+                <a href="{% url 'legal:policy' slug %}"
+                   class="rounded-2xl border border-gray-200 p-5 transition hover:border-blue-300 hover:shadow-sm dark:border-slate-800 dark:hover:border-blue-500">
+                    <h2 class="font-semibold text-gray-900 dark:text-white">
+                        {{ policy.title }}
+                    </h2>
+                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-400">
+                        {{ policy.description }}
+                    </p>
+                    <span class="mt-4 inline-flex items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-400">
+                        Read policy
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+
+        <p class="mt-8 text-sm text-gray-600 dark:text-slate-400">
+            Questions? Email
+            <a class="text-blue-600 hover:underline dark:text-blue-400"
+               href="mailto:balaarasolomon9@gmail.com">balaarasolomon9@gmail.com</a>
+            or call 0209921290.
+        </p>
+    </div>
+</main>
+{% endblock %}

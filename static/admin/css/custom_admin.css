@@ -45,6 +45,9 @@
 
 /* Top navigation */
 .main-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
     background: #ffffff !important;
     border-bottom: 1px solid #e8edf4 !important;
 }

@@ -62,6 +62,24 @@
                 <p class="py-5 text-sm text-slate-600">No categories have been created yet.</p>
             {% endfor %}
         </div>
+        <p class="mt-3 text-xs text-slate-500">
+            Showing {{ categories.start_index }}-{{ categories.end_index }} of {{ categories.paginator.count }}
+        </p>
+        {% if categories.has_other_pages %}
+            <nav class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm" aria-label="Category list pagination">
+                {% if categories.has_previous %}
+                    <a class="font-medium text-indigo-700 hover:text-indigo-900" href="?category_page={{ categories.previous_page_number }}&amp;subject_page={{ subjects.number }}">Previous</a>
+                {% else %}
+                    <span class="text-slate-400">Previous</span>
+                {% endif %}
+                <span class="text-slate-600">Page {{ categories.number }} of {{ categories.paginator.num_pages }}</span>
+                {% if categories.has_next %}
+                    <a class="font-medium text-indigo-700 hover:text-indigo-900" href="?category_page={{ categories.next_page_number }}&amp;subject_page={{ subjects.number }}">Next</a>
+                {% else %}
+                    <span class="text-slate-400">Next</span>
+                {% endif %}
+            </nav>
+        {% endif %}
         <a href="{% url 'q_quix:staff_resource_list' 'categories' %}" class="mt-3 inline-block text-sm font-semibold text-indigo-700 hover:text-indigo-900">
             Manage categories
         </a>
@@ -95,6 +113,24 @@
                 <p class="py-5 text-sm text-slate-600">No subjects have been created yet.</p>
             {% endfor %}
         </div>
+        <p class="mt-3 text-xs text-slate-500">
+            Showing {{ subjects.start_index }}-{{ subjects.end_index }} of {{ subjects.paginator.count }}
+        </p>
+        {% if subjects.has_other_pages %}
+            <nav class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm" aria-label="Subject list pagination">
+                {% if subjects.has_previous %}
+                    <a class="font-medium text-indigo-700 hover:text-indigo-900" href="?category_page={{ categories.number }}&amp;subject_page={{ subjects.previous_page_number }}">Previous</a>
+                {% else %}
+                    <span class="text-slate-400">Previous</span>
+                {% endif %}
+                <span class="text-slate-600">Page {{ subjects.number }} of {{ subjects.paginator.num_pages }}</span>
+                {% if subjects.has_next %}
+                    <a class="font-medium text-indigo-700 hover:text-indigo-900" href="?category_page={{ categories.number }}&amp;subject_page={{ subjects.next_page_number }}">Next</a>
+                {% else %}
+                    <span class="text-slate-400">Next</span>
+                {% endif %}
+            </nav>
+        {% endif %}
         <a href="{% url 'q_quix:staff_resource_list' 'subjects' %}" class="mt-3 inline-block text-sm font-semibold text-indigo-700 hover:text-indigo-900">
             Manage subjects
         </a>

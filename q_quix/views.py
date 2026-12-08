@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -92,7 +92,7 @@ def _global_question_number(attempt, position):
     previous_question_count = AttemptQuestion.objects.filter(
         attempt__user_id=attempt.user_id,
         status__in=_resolved_question_statuses(),
-    ).exclude(attempt=attempt).count()
+    ).exclude(attempt=attempt).values("question_id").distinct().count()
     return previous_question_count + position
 
 
@@ -559,6 +559,28 @@ def question_history(request):
         AttemptQuestion.Status.SKIPPED,
         AttemptQuestion.Status.TIMED_OUT,
     )
+    latest_history = (
+        AttemptQuestion.objects.filter(
+            attempt__user=request.user,
+            status__in=history_statuses,
+        )
+        .annotate(
+            history_at=Coalesce(
+                "answered_at",
+                "question_started_at",
+                "attempt__submitted_at",
+                "attempt__started_at",
+            )
+        )
+        .filter(question_id=OuterRef("question_id"))
+        .order_by(
+            "-history_at",
+            "-attempt__started_at",
+            "-position",
+            "-pk",
+        )
+        .values("pk")[:1]
+    )
     history = (
         AttemptQuestion.objects.filter(
             attempt__user=request.user,
@@ -572,13 +594,19 @@ def question_history(request):
                 "attempt__started_at",
             )
         )
+        .filter(pk=Subquery(latest_history))
         .select_related(
             "attempt",
             "question",
             "question__subject",
             "question__subject__category",
         )
-        .order_by("-history_at", "-attempt__started_at", "-position")
+        .order_by(
+            "-history_at",
+            "-attempt__started_at",
+            "-position",
+            "-pk",
+        )
     )
     categories = ExamCategory.objects.filter(
         subjects__questions__attempt_questions__attempt__user=request.user,
@@ -770,10 +798,18 @@ def staff_dashboard(request):
             subject_count=Count("subjects", distinct=True),
             question_count=Count("subjects__questions", distinct=True),
         )
+        .order_by("name", "pk")
     )
     subjects = (
         Subject.objects.select_related("category", "created_by")
         .annotate(question_count=Count("questions", distinct=True))
+        .order_by("name", "pk")
+    )
+    categories = Paginator(categories, 10).get_page(
+        request.GET.get("category_page")
+    )
+    subjects = Paginator(subjects, 10).get_page(
+        request.GET.get("subject_page")
     )
     return render(
         request,
@@ -805,8 +841,15 @@ def _resource_config(resource):
 def resource_list(request, resource):
     config = _resource_config(resource)
     queryset = config["model"].objects.all()
+    categories = ExamCategory.objects.none()
+    subjects = Subject.objects.none()
+    selected_category = ""
+    selected_subject = ""
     if resource == "categories":
-        queryset = queryset.select_related("created_by")
+        queryset = queryset.select_related("created_by").annotate(
+            subject_count=Count("subjects", distinct=True),
+            question_count=Count("subjects__questions", distinct=True)
+        ).order_by("name", "pk")
     elif resource == "subjects":
         queryset = queryset.select_related("category", "created_by")
     elif resource == "questions":
@@ -815,6 +858,30 @@ def resource_list(request, resource):
             "subject__category",
             "created_by",
         )
+        categories = ExamCategory.objects.order_by("name")
+        subjects = Subject.objects.select_related("category").order_by(
+            "category__name",
+            "name",
+        )
+
+        requested_category = request.GET.get("category", "").strip()
+        if requested_category and categories.filter(
+            slug=requested_category
+        ).exists():
+            selected_category = requested_category
+            queryset = queryset.filter(
+                subject__category__slug=selected_category
+            )
+
+        requested_subject = request.GET.get("subject", "").strip()
+        if requested_subject.isdecimal() and len(requested_subject) <= 19:
+            subject = subjects.filter(pk=int(requested_subject)).first()
+            if subject and (
+                not selected_category
+                or subject.category.slug == selected_category
+            ):
+                selected_subject = subject.pk
+                queryset = queryset.filter(subject=subject)
 
     search_term = request.GET.get("q", "").strip()
     if search_term:
@@ -823,7 +890,8 @@ def resource_list(request, resource):
             search_query |= Q(**{f"{field}__icontains": search_term})
         queryset = queryset.filter(search_query)
 
-    page = Paginator(queryset, 20).get_page(request.GET.get("page"))
+    paginator = Paginator(queryset, 20)
+    page = paginator.get_page(request.GET.get("page"))
     return render(
         request,
         "q_quix/resource_list.html",
@@ -833,6 +901,13 @@ def resource_list(request, resource):
             "resource_singular": config["singular"],
             "page_obj": page,
             "search_term": search_term,
+            "categories": categories,
+            "subjects": subjects,
+            "selected_category": selected_category,
+            "selected_subject": selected_subject,
+            "total_question_count": (
+                paginator.count if resource == "questions" else None
+            ),
         },
     )
 

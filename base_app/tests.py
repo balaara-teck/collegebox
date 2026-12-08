@@ -563,6 +563,10 @@ class DashboardUploadTests(TestCase):
             reverse("lesson_plan_dashboard"),
             sidebar,
         )
+        self.assertIn(
+            reverse("q_quix:staff_dashboard"),
+            sidebar,
+        )
         self.assertIn("Staff Tools", sidebar)
         self.assertNotIn(reverse("my_store"), sidebar)
         self.assertNotIn('id="subjectsToggle"', sidebar)
@@ -589,6 +593,10 @@ class DashboardUploadTests(TestCase):
         self.assertNotContains(
             response,
             reverse("lesson_plan_dashboard"),
+        )
+        self.assertNotContains(
+            response,
+            reverse("q_quix:staff_dashboard"),
         )
         self.assertIn(reverse("my_store"), sidebar)
         self.assertIn('id="subjectsToggle"', sidebar)
