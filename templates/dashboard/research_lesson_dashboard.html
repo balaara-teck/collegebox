@@ -2,6 +2,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>
+        if (localStorage.getItem("nightMode") === "true") {
+            document.documentElement.classList.add("dark");
+        }
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>
@@ -126,10 +131,16 @@
                 </p>
             </div>
 
-            <a href="{% url 'home' %}" class="admin-button">
-                <i class="fas fa-external-link-alt"></i>
-                View Website
-            </a>
+            <div class="topbar-actions">
+                <button id="dashboard-theme-toggle" type="button" class="dashboard-theme-toggle" aria-label="Toggle dark mode">
+                    <i class="fas fa-moon" aria-hidden="true"></i>
+                    <span>Theme</span>
+                </button>
+                <a href="{% url 'home' %}" class="admin-button">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Website
+                </a>
+            </div>
         </header>
 
         {% if messages %}
@@ -589,6 +600,24 @@
 
     </main>
 </div>
+
+<script>
+(() => {
+    const toggle = document.getElementById("dashboard-theme-toggle");
+    if (!toggle) return;
+    const updateToggle = () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        toggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+        toggle.querySelector("i").className = isDark ? "fas fa-sun" : "fas fa-moon";
+    };
+    toggle.addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("nightMode", String(isDark));
+        updateToggle();
+    });
+    updateToggle();
+})();
+</script>
 
 </body>
 </html>

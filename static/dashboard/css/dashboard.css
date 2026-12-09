@@ -152,6 +152,13 @@ body {
     gap: 15px;
 }
 
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
 .topbar h1 {
     font-size: 26px;
     color: #172943;
@@ -727,5 +734,171 @@ td {
 
     .panel {
         padding: 17px;
+    }
+}
+
+:root {
+    --brand-blue: #1d4ed8;
+    --brand-blue-hover: #1e40af;
+    --brand-blue-soft: #eff6ff;
+    --brand-red: #dc2626;
+    --brand-red-soft: #fef2f2;
+}
+
+.brand-icon,
+.avatar,
+.nav-link:hover,
+.nav-link.active,
+.progress-fill,
+.filter-submit,
+.upload-submit {
+    background-color: var(--brand-blue);
+}
+
+.filter-submit:hover,
+.upload-submit:hover {
+    background-color: var(--brand-blue-hover);
+}
+
+.blue,
+.green,
+.purple,
+.teal,
+.approved {
+    background-color: var(--brand-blue-soft);
+    color: var(--brand-blue);
+}
+
+.orange,
+.red,
+.pending,
+.dashboard-message.error {
+    background-color: var(--brand-red-soft);
+    color: #991b1b;
+}
+
+.logout-link,
+.field-error,
+.form-errors {
+    color: var(--brand-red);
+}
+
+.heading-icon,
+.view-all,
+.filter-clear,
+.file-link,
+.dashboard-pagination a {
+    color: var(--brand-blue);
+}
+
+.dashboard-theme-toggle {
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #1d4ed8;
+    cursor: pointer;
+    font: inherit;
+}
+
+.dashboard-theme-toggle:hover {
+    background: #eff6ff;
+}
+
+html.dark body {
+    background: #020617;
+    color: #e2e8f0;
+}
+
+html.dark .main-content,
+html.dark .topbar h1,
+html.dark .stat-card h2,
+html.dark .panel-heading h3,
+html.dark .subject-info strong,
+html.dark .approval-row div strong,
+html.dark .topic-cell {
+    color: #f8fafc;
+}
+
+html.dark .main-content {
+    background: #020617;
+}
+
+html.dark .stat-card,
+html.dark .panel {
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+html.dark .dashboard-filter-form,
+html.dark .dashboard-filter-field input,
+html.dark .dashboard-filter-field select,
+html.dark .upload-field input:not([type="hidden"]),
+html.dark .upload-field select,
+html.dark .upload-field textarea {
+    background: #0f172a;
+    border-color: #475569;
+    color: #e2e8f0;
+}
+
+html.dark .dashboard-file-table th,
+html.dark .dashboard-file-table td,
+html.dark .approval-row {
+    border-color: #334155;
+}
+
+html.dark .dashboard-file-table th,
+html.dark .dashboard-file-table tr:nth-child(even) {
+    background: #111827;
+}
+
+html.dark .dashboard-file-table,
+html.dark .dashboard-filter-field label,
+html.dark .subject-info span,
+html.dark .stat-card p,
+html.dark .stat-card small,
+html.dark .panel-heading p,
+html.dark .approval-row div span {
+    color: #cbd5e1;
+}
+
+html.dark .blue,
+html.dark .green,
+html.dark .purple,
+html.dark .teal,
+html.dark .approved {
+    background: #172554;
+    color: #bfdbfe;
+}
+
+html.dark .orange,
+html.dark .red,
+html.dark .pending,
+html.dark .dashboard-message.error {
+    background: #450a0a;
+    color: #fecaca;
+}
+
+html.dark .dashboard-message.success {
+    background: #172554;
+    color: #bfdbfe;
+}
+
+html.dark .dashboard-theme-toggle {
+    border-color: #475569;
+    background: #0f172a;
+    color: #bfdbfe;
+}
+
+html.dark .dashboard-theme-toggle:hover {
+    background: #172554;
+}
+
+@media (max-width: 550px) {
+    .topbar-actions {
+        width: 100%;
+        justify-content: space-between;
     }
 }

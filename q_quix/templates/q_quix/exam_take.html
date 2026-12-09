@@ -27,28 +27,13 @@
 
 {% block content %}
 <div class="mx-auto max-w-4xl">
-    <section class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Your Q-Quix progress" aria-live="polite">
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2">
-            <span class="block text-[10px] font-semibold uppercase tracking-wide text-indigo-700">Seen since joining</span>
-            <strong class="text-lg">{{ lifetime_stats.seen_count }}</strong>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
-            <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">Answered</span>
-            <strong class="text-lg">{{ lifetime_stats.answered_count }}</strong>
-        </div>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
-            <span class="block text-[10px] font-semibold uppercase tracking-wide text-emerald-700">Correct</span>
-            <strong class="text-lg text-emerald-800">{{ lifetime_stats.correct_count }}</strong>
-        </div>
-        <div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2">
-            <span class="block text-[10px] font-semibold uppercase tracking-wide text-rose-700">Wrong</span>
-            <strong class="text-lg text-rose-800">{{ lifetime_stats.wrong_count }}</strong>
-        </div>
-        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-            <span class="block text-[10px] font-semibold uppercase tracking-wide text-amber-700">Unanswered + skipped</span>
-            <strong class="text-lg text-amber-800">{{ lifetime_stats.missed_count }}</strong>
-            <span class="block text-[10px] text-amber-700">{{ lifetime_stats.unanswered_count }} timed out · {{ lifetime_stats.skipped_count }} skipped</span>
-        </div>
+    <section class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:mb-3 sm:text-sm" aria-label="Your Q-Quix progress" aria-live="polite">
+        <span class="whitespace-nowrap font-medium text-indigo-700" title="Seen since joining Q-Quix">Seen: <strong>{{ lifetime_stats.seen_count }}</strong></span>
+        <span class="whitespace-nowrap font-medium text-slate-600">Answered: <strong>{{ lifetime_stats.answered_count }}</strong></span>
+        <span class="whitespace-nowrap font-medium text-emerald-700">Correct: <strong>{{ lifetime_stats.correct_count }}</strong></span>
+        <span class="whitespace-nowrap font-medium text-rose-700">Wrong: <strong>{{ lifetime_stats.wrong_count }}</strong></span>
+        <span class="font-medium text-amber-700" title="Unanswered and skipped questions">Missed: <strong>{{ lifetime_stats.missed_count }}</strong> <span class="font-normal">({{ lifetime_stats.unanswered_count }} timed out, {{ lifetime_stats.skipped_count }} skipped)</span></span>
+        <span class="whitespace-nowrap font-medium text-indigo-700" title="Points since joining Q-Quix">Points: <strong>{{ lifetime_stats.total_points }}</strong></span>
     </section>
 
     <form method="post" class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5" id="exam-form">

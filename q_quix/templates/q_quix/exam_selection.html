@@ -1,0 +1,120 @@
+{% extends "pages/home.html" %}
+
+{% block title %}Choose an Examination | Q-Quix{% endblock %}
+
+{% block content %}
+<section class="mx-auto my-4 max-w-2xl rounded-xl border border-gray-200 bg-white px-4 py-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:my-10 sm:rounded-2xl sm:px-6 sm:py-8">
+    <header class="text-center">
+        <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 sm:text-sm">
+            <i class="fas fa-graduation-cap" aria-hidden="true"></i>
+            Q-Quix
+        </span>
+        <h1 class="mt-4 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+            Choose an examination
+        </h1>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+            Select a category and subject to start or continue your exam.
+        </p>
+    </header>
+
+    {% if active_attempt %}
+        <p class="mt-5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100">
+            You have an exam in progress for {{ active_attempt.subject.name }}. Choosing another subject continues that exam.
+        </p>
+    {% endif %}
+
+    {% if messages %}
+        <div class="mt-4 space-y-2" aria-live="polite">
+            {% for message in messages %}
+                <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100">
+                    {{ message }}
+                </p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'q_quix:exam_start' %}" class="mt-6 space-y-4 border-t border-gray-200 pt-5 dark:border-gray-700 sm:space-y-5">
+        {% csrf_token %}
+        {% if selection_form.non_field_errors %}
+            <div class="rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-200">
+                {{ selection_form.non_field_errors }}
+            </div>
+        {% endif %}
+        <div>
+            <label for="{{ selection_form.category.id_for_label }}" class="block text-sm font-semibold text-gray-800 dark:text-gray-200">
+                {{ selection_form.category.label }}
+            </label>
+            {{ selection_form.category }}
+            {% for error in selection_form.category.errors %}
+                <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>
+            {% endfor %}
+        </div>
+        <div>
+            <label for="{{ selection_form.subject.id_for_label }}" class="block text-sm font-semibold text-gray-800 dark:text-gray-200">
+                {{ selection_form.subject.label }}
+            </label>
+            {{ selection_form.subject }}
+            {% for error in selection_form.subject.errors %}
+                <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>
+            {% endfor %}
+            <p id="subject-help" class="mt-2 text-sm text-gray-500 dark:text-gray-400" role="status">
+                Select a category first.
+            </p>
+        </div>
+        {% if categories %}
+            <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 sm:px-5 sm:py-3 sm:text-base">
+                {% if active_attempt %}Continue saved exam{% else %}Start examination{% endif %}
+            </button>
+        {% else %}
+            <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                There are no active categories yet. Q-Quix staff will add categories and subjects here.
+            </p>
+        {% endif %}
+    </form>
+
+    <div class="mt-5 text-center">
+        <a href="{% url 'q_quix:home' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+            Back to Q-Quix
+        </a>
+    </div>
+</section>
+
+{{ selection_data.subjects|json_script:"q-quix-subject-data" }}
+<script>
+(() => {
+    const categorySelect = document.getElementById("id_category");
+    const subjectSelect = document.getElementById("id_subject");
+    const dataElement = document.getElementById("q-quix-subject-data");
+    const help = document.getElementById("subject-help");
+    if (!categorySelect || !subjectSelect || !dataElement) return;
+
+    const subjects = JSON.parse(dataElement.textContent);
+    const refreshSubjects = () => {
+        const categoryId = categorySelect.value;
+        let visibleCount = 0;
+        Array.from(subjectSelect.options).forEach((option) => {
+            if (!option.value) return;
+            const subject = subjects.find((item) => String(item.id) === option.value);
+            const visible = Boolean(
+                categoryId && subject && String(subject.category_id) === categoryId
+            );
+            option.hidden = !visible;
+            option.disabled = !visible;
+            if (visible) visibleCount += 1;
+            if (!visible && option.selected) subjectSelect.value = "";
+        });
+        subjectSelect.disabled = !categoryId || visibleCount === 0;
+        if (help) {
+            help.textContent = !categoryId
+                ? "Select a category first."
+                : visibleCount
+                    ? `${visibleCount} subject${visibleCount === 1 ? "" : "s"} available.`
+                    : "No active subjects are available in this category yet.";
+        }
+    };
+
+    categorySelect.addEventListener("change", refreshSubjects);
+    refreshSubjects();
+})();
+</script>
+{% endblock %}

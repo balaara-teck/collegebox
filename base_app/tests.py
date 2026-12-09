@@ -619,6 +619,7 @@ class DashboardUploadTests(TestCase):
         self.assertNotContains(response, "Research by Subject")
         self.assertContains(response, reverse("upload_action_research"))
         self.assertContains(response, reverse("upload_lesson_plan"))
+        self.assertContains(response, "dashboard-theme-toggle")
         self.assertNotContains(response, "/admin/")
         self.assertNotIn("total_lesson_plans", response.context)
         self.assertNotIn("total_research", response.context)

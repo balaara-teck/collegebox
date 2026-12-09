@@ -26,6 +26,7 @@ urlpatterns = [
         name="question_leaderboard",
     ),
     path("users/<int:user_id>/", views.public_profile, name="public_profile"),
+    path("exam/", views.exam_selection, name="exam_selection"),
     path("exam/start/", views.start_exam, name="exam_start"),
     path(
         "exam/<uuid:attempt_id>/",

@@ -3,38 +3,41 @@
 {% block title %}Q-Quix | CollegeBox{% endblock %}
 
 {% block content %}
-<section class="mx-auto my-10 max-w-3xl rounded-2xl border border-gray-200 bg-white px-6 py-10 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+<section class="mx-auto my-4 max-w-3xl rounded-xl border border-gray-200 bg-white px-4 py-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:my-10 sm:rounded-2xl sm:px-6 sm:py-10">
     <div class="text-center">
-        <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+        <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 sm:text-sm">
             <i class="fas fa-graduation-cap" aria-hidden="true"></i>
             CollegeBox exam practice
         </span>
-        <h1 class="mt-5 text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl">
+        <h1 class="mt-4 text-2xl font-bold text-gray-900 dark:text-white sm:mt-5 sm:text-4xl">
             Welcome to Q-Quix
         </h1>
-        <p class="mt-4 leading-relaxed text-gray-600 dark:text-gray-300">
-            Choose a category and subject to begin. Your exam progress is saved as you go.
+        <p class="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300 sm:mt-4 sm:text-base">
+            Practice questions, track your progress, and continue where you left off.
         </p>
     </div>
 
-    <div class="mt-6 flex flex-wrap justify-center gap-3">
-        <a href="{% url 'q_quix:leaderboard' %}" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-4 py-2.5 font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-900/30">
+    <div class="mt-5 flex flex-wrap justify-center gap-2 sm:mt-6 sm:gap-3">
+        <a href="{% url 'q_quix:exam_selection' %}" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 sm:px-5 sm:py-2.5 sm:text-base">
+            {% if active_attempt %}Continue or change subject{% else %}Start an examination{% endif %}
+        </a>
+        <a href="{% url 'q_quix:leaderboard' %}" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-900/30 sm:px-4 sm:py-2.5 sm:text-base">
             View leaderboards
         </a>
         {% if request.user.is_authenticated %}
-            <a href="{% url 'q_quix:dashboard' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+            <a href="{% url 'q_quix:dashboard' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700 sm:px-4 sm:py-2.5 sm:text-base">
                 My performance
             </a>
-            <a href="{% url 'q_quix:question_history' %}" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-4 py-2.5 font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-900/30">
+            <a href="{% url 'q_quix:question_history' %}" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-900/30 sm:px-4 sm:py-2.5 sm:text-base">
                 Question history
             </a>
         {% endif %}
     </div>
 
     {% if messages %}
-        <div class="mt-6 space-y-2" aria-live="polite">
+        <div class="mt-4 space-y-2 sm:mt-6" aria-live="polite">
             {% for message in messages %}
-                <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100">
+                <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100 sm:px-4 sm:py-3">
                     {{ message }}
                 </p>
             {% endfor %}
@@ -42,118 +45,43 @@
     {% endif %}
 
     {% if active_attempt %}
-        <div class="mt-7 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100">
-            <p class="font-semibold">You have an exam in progress for {{ active_attempt.subject.name }}.</p>
-            <p class="mt-1 text-sm">
+        <div class="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100 sm:mt-7 sm:p-4">
+            <p class="text-sm font-semibold sm:text-base">You have an exam in progress for {{ active_attempt.subject.name }}.</p>
+            <p class="mt-1 text-xs sm:text-sm">
                 You are on question {{ active_question_number }}.
-                Choose the same subject to resume it, or choose another subject to mark it unanswered and continue the saved exam with that subject from the next question.
+                Choose the same subject to resume it, or choose another subject to continue your active exam.
             </p>
-            <div class="mt-3 flex flex-wrap gap-3">
-                <a href="{% url 'q_quix:exam_take' active_attempt.pk %}" class="inline-flex rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">
+            <div class="mt-3 flex flex-wrap gap-2 sm:gap-3">
+                <a href="{% url 'q_quix:exam_take' active_attempt.pk %}" class="inline-flex rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:py-2">
                     Resume exam
                 </a>
-                <a href="{% url 'q_quix:exam_result' active_attempt.pk %}" class="inline-flex rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50">
+                <a href="{% url 'q_quix:exam_selection' %}" class="inline-flex rounded-lg border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50 sm:px-4 sm:py-2">
+                    Choose another subject
+                </a>
+                <a href="{% url 'q_quix:exam_result' active_attempt.pk %}" class="inline-flex rounded-lg border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50 sm:px-4 sm:py-2">
                     View progress and results
                 </a>
             </div>
         </div>
     {% elif result_attempt %}
-        <div class="mt-7 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100">
-            <p class="font-semibold">Your latest Q-Quix exam: {{ result_attempt.subject.category.name }} · {{ result_attempt.subject.name }}.</p>
-            <a href="{% url 'q_quix:exam_result' result_attempt.pk %}" class="mt-3 inline-flex rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">
+        <div class="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100 sm:mt-7 sm:p-4">
+            <p class="text-sm font-semibold sm:text-base">Your latest Q-Quix exam: {{ result_attempt.subject.category.name }} · {{ result_attempt.subject.name }}.</p>
+            <a href="{% url 'q_quix:exam_result' result_attempt.pk %}" class="mt-3 inline-flex rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:py-2">
                 View latest exam results
             </a>
         </div>
     {% endif %}
 
-    <form method="post" action="{% url 'q_quix:exam_start' %}" class="mt-8 space-y-5 border-t border-gray-200 pt-7 dark:border-gray-700">
-        {% csrf_token %}
-        {% if selection_form.non_field_errors %}
-            <div class="rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-200">
-                {{ selection_form.non_field_errors }}
-            </div>
-        {% endif %}
-        <div>
-            <label for="{{ selection_form.category.id_for_label }}" class="block text-sm font-semibold text-gray-800 dark:text-gray-200">
-                {{ selection_form.category.label }}
-            </label>
-            {{ selection_form.category }}
-            {% for error in selection_form.category.errors %}
-                <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>
-            {% endfor %}
-        </div>
-        <div>
-            <label for="{{ selection_form.subject.id_for_label }}" class="block text-sm font-semibold text-gray-800 dark:text-gray-200">
-                {{ selection_form.subject.label }}
-            </label>
-            {{ selection_form.subject }}
-            {% for error in selection_form.subject.errors %}
-                <p class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>
-            {% endfor %}
-            <p id="subject-help" class="mt-2 text-sm text-gray-500 dark:text-gray-400" role="status">
-                Select a category first.
-            </p>
-        </div>
-        {% if categories %}
-            <button type="submit" class="w-full rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-700">
-                {% if active_attempt %}Continue saved exam{% else %}Start examination{% endif %}
-            </button>
-        {% else %}
-            <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                There are no active categories yet. Q-Quix staff will add categories and subjects here.
-            </p>
-        {% endif %}
-    </form>
-
-    <div class="mt-7 flex flex-wrap justify-center gap-3">
+    <div class="mt-5 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-3">
         {% if request.user.is_staff or request.user.is_superuser %}
-            <a href="{% url 'q_quix:staff_dashboard' %}" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-5 py-3 font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-900/30">
+            <a href="{% url 'q_quix:staff_dashboard' %}" class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-900/30 sm:px-5 sm:py-3 sm:text-base">
                 <i class="fas fa-screwdriver-wrench mr-2" aria-hidden="true"></i>
                 Manage Q-Quix
             </a>
         {% endif %}
-        <a href="{% url 'home' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+        <a href="{% url 'home' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700 sm:px-5 sm:py-3 sm:text-base">
             Back to CollegeBox
         </a>
     </div>
 </section>
-
-{{ selection_data.subjects|json_script:"q-quix-subject-data" }}
-<script>
-(() => {
-    const categorySelect = document.getElementById("id_category");
-    const subjectSelect = document.getElementById("id_subject");
-    const dataElement = document.getElementById("q-quix-subject-data");
-    const help = document.getElementById("subject-help");
-    if (!categorySelect || !subjectSelect || !dataElement) return;
-
-    const subjects = JSON.parse(dataElement.textContent);
-    const refreshSubjects = () => {
-        const categoryId = categorySelect.value;
-        let visibleCount = 0;
-        Array.from(subjectSelect.options).forEach((option) => {
-            if (!option.value) return;
-            const subject = subjects.find((item) => String(item.id) === option.value);
-            const visible = Boolean(
-                categoryId && subject && String(subject.category_id) === categoryId
-            );
-            option.hidden = !visible;
-            option.disabled = !visible;
-            if (visible) visibleCount += 1;
-            if (!visible && option.selected) subjectSelect.value = "";
-        });
-        subjectSelect.disabled = !categoryId || visibleCount === 0;
-        if (help) {
-            help.textContent = !categoryId
-                ? "Select a category first."
-                : visibleCount
-                    ? `${visibleCount} subject${visibleCount === 1 ? "" : "s"} available.`
-                    : "No active subjects are available in this category yet.";
-        }
-    };
-
-    categorySelect.addEventListener("change", refreshSubjects);
-    refreshSubjects();
-})();
-</script>
 {% endblock %}

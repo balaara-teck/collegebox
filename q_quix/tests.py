@@ -51,6 +51,7 @@ class CollegeBoxAdminTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "CollegeBox")
         self.assertContains(response, "admin/css/custom_admin.css")
+        self.assertContains(response, "admin/js/brand_theme.js")
 
     def test_purchase_attempt_answer_and_permission_records_are_available(self):
         for route_name in (
@@ -226,17 +227,43 @@ class QQuixCatalogueTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("subject", form.errors)
 
-    def test_q_quix_home_lists_staff_created_categories_and_subjects(self):
-        response = self.client.get(reverse("q_quix:home"))
+    def test_q_quix_home_links_to_separate_exam_selection_page(self):
+        home_page = self.client.get(reverse("q_quix:home"))
 
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, self.category.name)
-        self.assertNotContains(response, "10-question exam")
-        subject_rows = response.context["selection_data"]["subjects"]
+        self.assertEqual(home_page.status_code, 200)
+        self.assertContains(home_page, "Start an examination")
+        self.assertContains(home_page, "styles/brand.css")
+        self.assertContains(
+            home_page,
+            reverse("q_quix:exam_selection"),
+        )
+        self.assertNotContains(home_page, "id_category")
+
+        user = get_user_model().objects.create_user(
+            username="exam-selection-user",
+            password="test-password",
+        )
+        self.client.force_login(user)
+        selection_page = self.client.get(reverse("q_quix:exam_selection"))
+
+        self.assertEqual(selection_page.status_code, 200)
+        self.assertContains(selection_page, self.category.name)
+        self.assertContains(selection_page, "styles/brand.css")
+        self.assertNotContains(selection_page, "10-question exam")
+        subject_rows = selection_page.context["selection_data"]["subjects"]
         self.assertIn(
             {"id": self.subject.pk, "category_id": self.category.pk},
             subject_rows,
         )
+
+    def test_anonymous_users_are_redirected_from_exam_selection(self):
+        response = self.client.get(reverse("q_quix:exam_selection"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            response["Location"].startswith(reverse("account_login"))
+        )
+        self.assertIn("next=", response["Location"])
 
     def test_normal_users_do_not_see_staff_controls_on_q_quix_home(self):
         user = get_user_model().objects.create_user(
@@ -531,8 +558,10 @@ class QQuixStaffManagementTests(TestCase):
             self.client.get(reverse("q_quix:home")),
             "Manage Q-Quix",
         )
+        staff_dashboard = self.client.get(reverse("q_quix:staff_dashboard"))
+        self.assertEqual(staff_dashboard.status_code, 200)
+        self.assertContains(staff_dashboard, "styles/brand.css")
         for url in (
-            reverse("q_quix:staff_dashboard"),
             reverse(
                 "q_quix:staff_resource_list",
                 kwargs={"resource": "questions"},
@@ -644,11 +673,14 @@ class QQuixExamFlowTests(TestCase):
         self.assertEqual(exam_page.status_code, 200)
         self.assertContains(exam_page, "Question 1:")
         self.assertContains(exam_page, "Time left")
-        self.assertContains(exam_page, "Seen since joining")
-        self.assertContains(exam_page, "Answered")
-        self.assertContains(exam_page, "Correct")
-        self.assertContains(exam_page, "Wrong")
-        self.assertContains(exam_page, "Unanswered + skipped")
+        self.assertContains(exam_page, "Seen: <strong>1</strong>")
+        self.assertContains(exam_page, 'title="Seen since joining Q-Quix"')
+        self.assertContains(exam_page, "Answered: <strong>0</strong>")
+        self.assertContains(exam_page, "Correct: <strong>0</strong>")
+        self.assertContains(exam_page, "Wrong: <strong>0</strong>")
+        self.assertContains(exam_page, "Missed: <strong>0</strong>")
+        self.assertContains(exam_page, "(0 timed out, 0 skipped)")
+        self.assertContains(exam_page, "Points: <strong>0.00</strong>")
         self.assertNotContains(exam_page, "Total questions")
         self.assertNotContains(exam_page, "of 3")
         self.assertContains(exam_page, "Save &amp; exit")
@@ -656,6 +688,30 @@ class QQuixExamFlowTests(TestCase):
         self.assertContains(exam_page, "Submit answer")
         self.assertEqual(exam_page.context["lifetime_stats"]["seen_count"], 1)
         self.assertEqual(exam_page.context["lifetime_stats"]["missed_count"], 0)
+        self.assertEqual(
+            exam_page.context["lifetime_stats"]["total_points"],
+            Decimal("0.00"),
+        )
+
+    def test_exam_page_shows_cumulative_points_after_an_answer(self):
+        self.add_questions(2)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        self.client.get(take_url)
+
+        answer_response = self.client.post(
+            take_url,
+            {"position": 1, "selected_option": "A", "action": "answer"},
+        )
+        exam_page = self.client.get(take_url)
+
+        self.assertEqual(answer_response.status_code, 302)
+        self.assertContains(exam_page, "Points: <strong>3.00</strong>")
+        self.assertEqual(
+            exam_page.context["lifetime_stats"]["total_points"],
+            Decimal("3.00"),
+        )
 
     def test_user_can_start_with_one_active_question(self):
         self.add_questions(1)

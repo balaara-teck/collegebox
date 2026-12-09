@@ -31,7 +31,7 @@ body {
 .branding-panel {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(145deg, #101d35, #172e50 65%, #1b4267);
+    background: linear-gradient(145deg, #020617, #0f172a 65%, #1e3a8a);
     color: white;
     padding: 55px 9%;
     display: flex;
@@ -94,7 +94,7 @@ body {
 
 .hero-content h1 span {
     display: block;
-    color: #65b5ff;
+    color: #fca5a5;
 }
 
 .hero-content > p {
@@ -515,4 +515,40 @@ body {
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+html.dark body {
+    background: #020617;
+    color: #e2e8f0;
+}
+
+html.dark .form-panel {
+    background: #0f172a;
+}
+
+html.dark .login-heading h2,
+html.dark .form-group label {
+    color: #f8fafc;
+}
+
+html.dark .login-heading p,
+html.dark .remember-option,
+html.dark .secure-label,
+html.dark .login-bottom p {
+    color: #cbd5e1;
+}
+
+html.dark .form-group input {
+    border-color: #475569;
+    background: #020617;
+    color: #f8fafc;
+}
+
+html.dark .form-group input:focus {
+    border-color: #60a5fa;
+    background: #0f172a;
+}
+
+html.dark .login-bottom {
+    border-color: #334155;
 }

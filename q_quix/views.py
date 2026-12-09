@@ -141,15 +141,16 @@ def _lifetime_question_counts(user):
     counts["missed_count"] = (
         counts["unanswered_count"] + counts["skipped_count"]
     )
+    counts["total_points"] = calculate_attempt_score(
+        counts["correct_count"],
+        counts["wrong_count"],
+        counts["unanswered_count"],
+        counts["skipped_count"],
+    )
     return counts
 
 
-def _home_context(form=None, user=None):
-    categories = ExamCategory.objects.filter(is_active=True)
-    subjects = Subject.objects.filter(
-        is_active=True,
-        category__is_active=True,
-    )
+def _home_context(user=None):
     active_attempt = _active_attempt_for(user)
     latest_attempt = None
     if user and user.is_authenticated:
@@ -161,13 +162,6 @@ def _home_context(form=None, user=None):
         )
     result_attempt = active_attempt or latest_attempt
     return {
-        "selection_form": form or ExamSelectionForm(),
-        "categories": categories,
-        "subjects": subjects,
-        "selection_data": {
-            "categories": list(categories.values("id")),
-            "subjects": list(subjects.values("id", "category_id")),
-        },
         "active_attempt": active_attempt,
         "result_attempt": result_attempt,
         "active_question_number": (
@@ -181,11 +175,38 @@ def _home_context(form=None, user=None):
     }
 
 
+def _exam_selection_context(form=None, user=None):
+    categories = ExamCategory.objects.filter(is_active=True)
+    subjects = Subject.objects.filter(
+        is_active=True,
+        category__is_active=True,
+    )
+    return {
+        **_home_context(user=user),
+        "selection_form": form or ExamSelectionForm(),
+        "categories": categories,
+        "subjects": subjects,
+        "selection_data": {
+            "categories": list(categories.values("id")),
+            "subjects": list(subjects.values("id", "category_id")),
+        },
+    }
+
+
 def home(request):
     return render(
         request,
         "q_quix/home.html",
         _home_context(user=request.user),
+    )
+
+
+@login_required
+def exam_selection(request):
+    return render(
+        request,
+        "q_quix/exam_selection.html",
+        _exam_selection_context(user=request.user),
     )
 
 
@@ -211,8 +232,8 @@ def start_exam(request):
             )
             return render(
                 request,
-                "q_quix/home.html",
-                _home_context(form=form, user=request.user),
+                "q_quix/exam_selection.html",
+                _exam_selection_context(form=form, user=request.user),
                 status=400,
             )
         return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
@@ -220,8 +241,8 @@ def start_exam(request):
     if not form.is_valid():
         return render(
             request,
-            "q_quix/home.html",
-            _home_context(form=form, user=request.user),
+            "q_quix/exam_selection.html",
+            _exam_selection_context(form=form, user=request.user),
             status=400,
         )
 
@@ -239,8 +260,8 @@ def start_exam(request):
         )
         return render(
             request,
-            "q_quix/home.html",
-            _home_context(form=form, user=request.user),
+            "q_quix/exam_selection.html",
+            _exam_selection_context(form=form, user=request.user),
             status=400,
         )
     return redirect("q_quix:exam_take", attempt_id=attempt.pk)

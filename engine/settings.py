@@ -58,6 +58,7 @@ JAZZMIN_SETTINGS = {
     "copyright": "CollegeBox",
     "show_ui_builder": False,
     "custom_css": "admin/css/custom_admin.css",
+    "custom_js": "admin/js/brand_theme.js",
     "icons": {
         "auth.user": "fas fa-user",
         "auth.group": "fas fa-users",

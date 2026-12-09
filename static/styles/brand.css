@@ -1,0 +1,708 @@
+:root {
+    color-scheme: light;
+    --brand-blue: #1d4ed8;
+    --brand-blue-hover: #1e40af;
+    --brand-blue-soft: #eff6ff;
+    --brand-blue-border: #bfdbfe;
+    --brand-blue-text: #1e3a8a;
+    --brand-red: #dc2626;
+    --brand-red-hover: #b91c1c;
+    --brand-red-soft: #fef2f2;
+    --brand-red-border: #fecaca;
+    --brand-red-text: #991b1b;
+    --brand-ink: #0f172a;
+    --brand-paper: #ffffff;
+}
+
+html.dark {
+    color-scheme: dark;
+    --brand-blue: #1d4ed8;
+    --brand-blue-hover: #1e40af;
+    --brand-blue-soft: #172554;
+    --brand-blue-border: #1e40af;
+    --brand-blue-text: #bfdbfe;
+    --brand-red: #dc2626;
+    --brand-red-hover: #b91c1c;
+    --brand-red-soft: #450a0a;
+    --brand-red-border: #991b1b;
+    --brand-red-text: #fecaca;
+    --brand-ink: #f8fafc;
+    --brand-paper: #0f172a;
+}
+
+body {
+    accent-color: var(--brand-blue);
+}
+
+body a:focus-visible,
+body button:focus-visible,
+body input:focus-visible,
+body select:focus-visible,
+body textarea:focus-visible {
+    outline-color: var(--brand-blue);
+}
+
+body .floating-btn,
+body .floating-share-btn,
+body .whatsapp-share-btn,
+body .animated-border-btn {
+    background-color: var(--brand-blue);
+}
+
+body .floating-btn:hover,
+body .floating-share-btn:hover,
+body .whatsapp-share-btn:hover {
+    background-color: var(--brand-blue-hover);
+}
+
+html.dark body .floating-btn,
+html.dark body .floating-share-btn,
+html.dark body .whatsapp-share-btn {
+    background-color: var(--brand-blue);
+}
+
+html.dark body .floating-btn:hover,
+html.dark body .floating-share-btn:hover,
+html.dark body .whatsapp-share-btn:hover {
+    background-color: var(--brand-blue-hover);
+}
+
+body .researcher-badge,
+body .date-badge {
+    background-color: var(--brand-blue-soft);
+    color: var(--brand-blue-text);
+}
+
+body .read_more:hover,
+body .sidebar-link:hover {
+    color: var(--brand-blue);
+}
+
+body [class~="bg-indigo-50"],
+body [class~="bg-purple-50"],
+body [class~="bg-violet-50"],
+body [class~="bg-blue-50"],
+body [class~="bg-sky-50"],
+body [class~="bg-cyan-50"],
+body [class~="bg-teal-50"],
+body [class~="bg-emerald-50"],
+body [class~="bg-green-50"] {
+    background-color: var(--brand-blue-soft);
+}
+
+body [class~="bg-indigo-100"],
+body [class~="bg-purple-100"],
+body [class~="bg-violet-100"],
+body [class~="bg-blue-100"],
+body [class~="bg-sky-100"],
+body [class~="bg-cyan-100"],
+body [class~="bg-teal-100"],
+body [class~="bg-emerald-100"],
+body [class~="bg-green-100"] {
+    background-color: #dbeafe;
+}
+
+body [class~="bg-indigo-200"],
+body [class~="bg-purple-200"],
+body [class~="bg-violet-200"],
+body [class~="bg-blue-200"],
+body [class~="bg-sky-200"],
+body [class~="bg-cyan-200"],
+body [class~="bg-teal-200"],
+body [class~="bg-emerald-200"],
+body [class~="bg-green-200"] {
+    background-color: var(--brand-blue-border);
+}
+
+body [class~="bg-indigo-300"],
+body [class~="bg-purple-300"],
+body [class~="bg-violet-300"],
+body [class~="bg-blue-300"],
+body [class~="bg-sky-300"],
+body [class~="bg-cyan-300"],
+body [class~="bg-teal-300"],
+body [class~="bg-emerald-300"],
+body [class~="bg-green-300"] {
+    background-color: #93c5fd;
+}
+
+body [class~="bg-indigo-400"],
+body [class~="bg-purple-400"],
+body [class~="bg-violet-400"],
+body [class~="bg-blue-400"],
+body [class~="bg-sky-400"],
+body [class~="bg-cyan-400"],
+body [class~="bg-teal-400"],
+body [class~="bg-emerald-400"],
+body [class~="bg-green-400"] {
+    background-color: #60a5fa;
+}
+
+body [class~="bg-indigo-500"],
+body [class~="bg-purple-500"],
+body [class~="bg-violet-500"],
+body [class~="bg-blue-500"],
+body [class~="bg-sky-500"],
+body [class~="bg-cyan-500"],
+body [class~="bg-teal-500"],
+body [class~="bg-emerald-500"],
+body [class~="bg-green-500"],
+body [class~="bg-indigo-600"],
+body [class~="bg-purple-600"],
+body [class~="bg-violet-600"],
+body [class~="bg-blue-600"],
+body [class~="bg-sky-600"],
+body [class~="bg-cyan-600"],
+body [class~="bg-teal-600"],
+body [class~="bg-emerald-600"],
+body [class~="bg-green-600"] {
+    background-color: var(--brand-blue);
+}
+
+body [class~="bg-indigo-700"],
+body [class~="bg-purple-700"],
+body [class~="bg-violet-700"],
+body [class~="bg-blue-700"],
+body [class~="bg-sky-700"],
+body [class~="bg-cyan-700"],
+body [class~="bg-teal-700"],
+body [class~="bg-emerald-700"],
+body [class~="bg-green-700"],
+body [class~="bg-indigo-800"],
+body [class~="bg-purple-800"],
+body [class~="bg-violet-800"],
+body [class~="bg-blue-800"],
+body [class~="bg-sky-800"],
+body [class~="bg-cyan-800"],
+body [class~="bg-teal-800"],
+body [class~="bg-emerald-800"],
+body [class~="bg-green-800"],
+body [class~="bg-indigo-900"],
+body [class~="bg-purple-900"],
+body [class~="bg-violet-900"],
+body [class~="bg-blue-900"],
+body [class~="bg-sky-900"],
+body [class~="bg-cyan-900"],
+body [class~="bg-teal-900"],
+body [class~="bg-emerald-900"],
+body [class~="bg-green-900"] {
+    background-color: var(--brand-blue-hover);
+}
+
+body [class~="bg-red-50"],
+body [class~="bg-rose-50"],
+body [class~="bg-pink-50"],
+body [class~="bg-orange-50"],
+body [class~="bg-amber-50"],
+body [class~="bg-yellow-50"] {
+    background-color: var(--brand-red-soft);
+}
+
+body [class~="bg-red-100"],
+body [class~="bg-rose-100"],
+body [class~="bg-pink-100"],
+body [class~="bg-orange-100"],
+body [class~="bg-amber-100"],
+body [class~="bg-yellow-100"] {
+    background-color: #fee2e2;
+}
+
+body [class~="bg-red-200"],
+body [class~="bg-rose-200"],
+body [class~="bg-pink-200"],
+body [class~="bg-orange-200"],
+body [class~="bg-amber-200"],
+body [class~="bg-yellow-200"] {
+    background-color: var(--brand-red-border);
+}
+
+body [class~="bg-red-300"],
+body [class~="bg-rose-300"],
+body [class~="bg-pink-300"],
+body [class~="bg-orange-300"],
+body [class~="bg-amber-300"],
+body [class~="bg-yellow-300"] {
+    background-color: #fca5a5;
+}
+
+body [class~="bg-red-400"],
+body [class~="bg-rose-400"],
+body [class~="bg-pink-400"],
+body [class~="bg-orange-400"],
+body [class~="bg-amber-400"],
+body [class~="bg-yellow-400"] {
+    background-color: #f87171;
+}
+
+body [class~="bg-red-500"],
+body [class~="bg-rose-500"],
+body [class~="bg-pink-500"],
+body [class~="bg-orange-500"],
+body [class~="bg-amber-500"],
+body [class~="bg-yellow-500"],
+body [class~="bg-red-600"],
+body [class~="bg-rose-600"],
+body [class~="bg-pink-600"],
+body [class~="bg-orange-600"],
+body [class~="bg-amber-600"],
+body [class~="bg-yellow-600"] {
+    background-color: var(--brand-red);
+}
+
+body [class~="bg-red-700"],
+body [class~="bg-rose-700"],
+body [class~="bg-pink-700"],
+body [class~="bg-orange-700"],
+body [class~="bg-amber-700"],
+body [class~="bg-yellow-700"],
+body [class~="bg-red-800"],
+body [class~="bg-rose-800"],
+body [class~="bg-pink-800"],
+body [class~="bg-orange-800"],
+body [class~="bg-amber-800"],
+body [class~="bg-yellow-800"],
+body [class~="bg-red-900"],
+body [class~="bg-rose-900"],
+body [class~="bg-pink-900"],
+body [class~="bg-orange-900"],
+body [class~="bg-amber-900"],
+body [class~="bg-yellow-900"] {
+    background-color: var(--brand-red-hover);
+}
+
+body [class~="text-indigo-50"],
+body [class~="text-purple-50"],
+body [class~="text-violet-50"],
+body [class~="text-blue-50"],
+body [class~="text-sky-50"],
+body [class~="text-cyan-50"],
+body [class~="text-teal-50"],
+body [class~="text-emerald-50"],
+body [class~="text-green-50"] {
+    color: var(--brand-blue-text);
+}
+
+body [class~="text-indigo-100"],
+body [class~="text-indigo-200"],
+body [class~="text-indigo-300"],
+body [class~="text-indigo-400"],
+body [class~="text-indigo-500"],
+body [class~="text-indigo-600"],
+body [class~="text-indigo-700"],
+body [class~="text-indigo-800"],
+body [class~="text-indigo-900"],
+body [class~="text-purple-100"],
+body [class~="text-purple-200"],
+body [class~="text-purple-300"],
+body [class~="text-purple-400"],
+body [class~="text-purple-500"],
+body [class~="text-purple-600"],
+body [class~="text-purple-700"],
+body [class~="text-purple-800"],
+body [class~="text-purple-900"],
+body [class~="text-violet-100"],
+body [class~="text-violet-200"],
+body [class~="text-violet-300"],
+body [class~="text-violet-400"],
+body [class~="text-violet-500"],
+body [class~="text-violet-600"],
+body [class~="text-violet-700"],
+body [class~="text-violet-800"],
+body [class~="text-violet-900"],
+body [class~="text-blue-100"],
+body [class~="text-blue-200"],
+body [class~="text-blue-300"],
+body [class~="text-blue-400"],
+body [class~="text-blue-500"],
+body [class~="text-blue-600"],
+body [class~="text-blue-700"],
+body [class~="text-blue-800"],
+body [class~="text-blue-900"],
+body [class~="text-sky-100"],
+body [class~="text-sky-200"],
+body [class~="text-sky-300"],
+body [class~="text-sky-400"],
+body [class~="text-sky-500"],
+body [class~="text-sky-600"],
+body [class~="text-sky-700"],
+body [class~="text-sky-800"],
+body [class~="text-sky-900"],
+body [class~="text-cyan-100"],
+body [class~="text-cyan-200"],
+body [class~="text-cyan-300"],
+body [class~="text-cyan-400"],
+body [class~="text-cyan-500"],
+body [class~="text-cyan-600"],
+body [class~="text-cyan-700"],
+body [class~="text-cyan-800"],
+body [class~="text-cyan-900"],
+body [class~="text-teal-100"],
+body [class~="text-teal-200"],
+body [class~="text-teal-300"],
+body [class~="text-teal-400"],
+body [class~="text-teal-500"],
+body [class~="text-teal-600"],
+body [class~="text-teal-700"],
+body [class~="text-teal-800"],
+body [class~="text-teal-900"],
+body [class~="text-emerald-100"],
+body [class~="text-emerald-200"],
+body [class~="text-emerald-300"],
+body [class~="text-emerald-400"],
+body [class~="text-emerald-500"],
+body [class~="text-emerald-600"],
+body [class~="text-emerald-700"],
+body [class~="text-emerald-800"],
+body [class~="text-emerald-900"],
+body [class~="text-green-100"],
+body [class~="text-green-200"],
+body [class~="text-green-300"],
+body [class~="text-green-400"],
+body [class~="text-green-500"],
+body [class~="text-green-600"],
+body [class~="text-green-700"],
+body [class~="text-green-800"],
+body [class~="text-green-900"] {
+    color: var(--brand-blue-text);
+}
+
+body [class~="text-red-100"],
+body [class~="text-red-200"],
+body [class~="text-red-300"],
+body [class~="text-red-400"],
+body [class~="text-red-500"],
+body [class~="text-red-600"],
+body [class~="text-red-700"],
+body [class~="text-red-800"],
+body [class~="text-red-900"],
+body [class~="text-rose-100"],
+body [class~="text-rose-200"],
+body [class~="text-rose-300"],
+body [class~="text-rose-400"],
+body [class~="text-rose-500"],
+body [class~="text-rose-600"],
+body [class~="text-rose-700"],
+body [class~="text-rose-800"],
+body [class~="text-rose-900"],
+body [class~="text-pink-100"],
+body [class~="text-pink-200"],
+body [class~="text-pink-300"],
+body [class~="text-pink-400"],
+body [class~="text-pink-500"],
+body [class~="text-pink-600"],
+body [class~="text-pink-700"],
+body [class~="text-pink-800"],
+body [class~="text-pink-900"],
+body [class~="text-orange-100"],
+body [class~="text-orange-200"],
+body [class~="text-orange-300"],
+body [class~="text-orange-400"],
+body [class~="text-orange-500"],
+body [class~="text-orange-600"],
+body [class~="text-orange-700"],
+body [class~="text-orange-800"],
+body [class~="text-orange-900"],
+body [class~="text-amber-100"],
+body [class~="text-amber-200"],
+body [class~="text-amber-300"],
+body [class~="text-amber-400"],
+body [class~="text-amber-500"],
+body [class~="text-amber-600"],
+body [class~="text-amber-700"],
+body [class~="text-amber-800"],
+body [class~="text-amber-900"],
+body [class~="text-yellow-100"],
+body [class~="text-yellow-200"],
+body [class~="text-yellow-300"],
+body [class~="text-yellow-400"],
+body [class~="text-yellow-500"],
+body [class~="text-yellow-600"],
+body [class~="text-yellow-700"],
+body [class~="text-yellow-800"],
+body [class~="text-yellow-900"] {
+    color: var(--brand-red-text);
+}
+
+body [class~="border-indigo-50"],
+body [class~="border-indigo-100"],
+body [class~="border-indigo-200"],
+body [class~="border-indigo-300"],
+body [class~="border-purple-200"],
+body [class~="border-violet-200"],
+body [class~="border-blue-200"],
+body [class~="border-sky-200"],
+body [class~="border-cyan-200"],
+body [class~="border-teal-200"],
+body [class~="border-emerald-200"],
+body [class~="border-green-200"] {
+    border-color: var(--brand-blue-border);
+}
+
+body [class~="border-indigo-400"],
+body [class~="border-indigo-500"],
+body [class~="border-indigo-600"],
+body [class~="border-blue-400"],
+body [class~="border-blue-500"],
+body [class~="border-blue-600"],
+body [class~="border-purple-400"],
+body [class~="border-violet-400"],
+body [class~="border-sky-400"],
+body [class~="border-cyan-400"],
+body [class~="border-teal-400"],
+body [class~="border-emerald-400"],
+body [class~="border-green-400"] {
+    border-color: var(--brand-blue);
+}
+
+body [class~="border-red-50"],
+body [class~="border-red-100"],
+body [class~="border-red-200"],
+body [class~="border-red-300"],
+body [class~="border-rose-200"],
+body [class~="border-pink-200"],
+body [class~="border-orange-200"],
+body [class~="border-amber-200"],
+body [class~="border-yellow-200"] {
+    border-color: var(--brand-red-border);
+}
+
+body [class~="border-red-400"],
+body [class~="border-red-500"],
+body [class~="border-red-600"],
+body [class~="border-rose-400"],
+body [class~="border-pink-400"],
+body [class~="border-orange-400"],
+body [class~="border-amber-400"],
+body [class~="border-yellow-400"] {
+    border-color: var(--brand-red);
+}
+
+body [class~="hover:bg-indigo-50"]:hover,
+body [class~="hover:bg-indigo-100"]:hover,
+body [class~="hover:bg-blue-50"]:hover,
+body [class~="hover:bg-blue-100"]:hover,
+body [class~="hover:bg-emerald-50"]:hover,
+body [class~="hover:bg-green-50"]:hover,
+body [class~="hover:bg-teal-50"]:hover {
+    background-color: var(--brand-blue-soft);
+}
+
+body [class~="hover:bg-indigo-600"]:hover,
+body [class~="hover:bg-blue-600"]:hover,
+body [class~="hover:bg-emerald-600"]:hover,
+body [class~="hover:bg-green-600"]:hover,
+body [class~="hover:bg-teal-600"]:hover {
+    background-color: var(--brand-blue-hover);
+}
+
+body [class~="hover:bg-red-50"]:hover,
+body [class~="hover:bg-rose-50"]:hover,
+body [class~="hover:bg-amber-50"]:hover,
+body [class~="hover:bg-orange-50"]:hover,
+body [class~="hover:bg-yellow-50"]:hover {
+    background-color: var(--brand-red-soft);
+}
+
+body [class~="hover:bg-red-600"]:hover,
+body [class~="hover:bg-rose-600"]:hover,
+body [class~="hover:bg-amber-600"]:hover,
+body [class~="hover:bg-orange-600"]:hover,
+body [class~="hover:bg-yellow-600"]:hover {
+    background-color: var(--brand-red-hover);
+}
+
+body [class~="hover:text-indigo-700"]:hover,
+body [class~="hover:text-indigo-800"]:hover,
+body [class~="hover:text-indigo-900"]:hover,
+body [class~="hover:text-blue-700"]:hover,
+body [class~="hover:text-blue-800"]:hover,
+body [class~="hover:text-blue-900"]:hover,
+body [class~="hover:text-emerald-700"]:hover,
+body [class~="hover:text-green-700"]:hover,
+body [class~="hover:text-teal-700"]:hover {
+    color: var(--brand-blue-hover);
+}
+
+html.dark body [class~="dark:bg-gray-600"],
+html.dark body [class~="dark:bg-slate-600"] {
+    background-color: #020617;
+}
+
+html.dark body[class~="dark:bg-gray-600"],
+html.dark body[class~="dark:bg-slate-600"] {
+    background-color: #020617;
+}
+
+html.dark body [class~="dark:bg-gray-700"],
+html.dark body [class~="dark:bg-gray-800"],
+html.dark body [class~="dark:bg-slate-700"],
+html.dark body [class~="dark:bg-slate-800"] {
+    background-color: #0f172a;
+}
+
+html.dark body [class~="dark:bg-gray-900"],
+html.dark body [class~="dark:bg-slate-900"] {
+    background-color: #020617;
+}
+
+body [class~="ring-indigo-500"],
+body [class~="ring-blue-500"],
+body [class~="ring-emerald-500"],
+body [class~="ring-green-500"],
+body [class~="accent-indigo-600"],
+body [class~="accent-blue-600"],
+body [class~="accent-emerald-600"] {
+    --tw-ring-color: var(--brand-blue);
+    accent-color: var(--brand-blue);
+}
+
+body [class~="focus:border-indigo-500"]:focus,
+body [class~="focus:border-blue-500"]:focus {
+    border-color: var(--brand-blue);
+}
+
+html.dark body [class~="dark:hover:bg-indigo-900"]:hover,
+html.dark body [class~="dark:hover:bg-indigo-50"]:hover,
+html.dark body [class~="dark:hover:bg-blue-900"]:hover,
+html.dark body [class~="dark:hover:bg-blue-50"]:hover {
+    background-color: #1e3a8a;
+}
+
+html.dark body [class~="dark:hover:bg-red-900"]:hover,
+html.dark body [class~="dark:hover:bg-rose-900"]:hover,
+html.dark body [class~="dark:hover:bg-amber-900"]:hover {
+    background-color: #7f1d1d;
+}
+
+html.dark body [class~="dark:bg-indigo-900"],
+html.dark body [class~="dark:bg-blue-900"],
+html.dark body [class~="dark:bg-purple-900"],
+html.dark body [class~="dark:bg-violet-900"],
+html.dark body [class~="dark:bg-sky-900"],
+html.dark body [class~="dark:bg-cyan-900"],
+html.dark body [class~="dark:bg-teal-900"],
+html.dark body [class~="dark:bg-emerald-900"],
+html.dark body [class~="dark:bg-green-900"] {
+    background-color: #172554;
+}
+
+html.dark body [class~="dark:bg-indigo-800"],
+html.dark body [class~="dark:bg-blue-800"],
+html.dark body [class~="dark:bg-purple-800"],
+html.dark body [class~="dark:bg-violet-800"],
+html.dark body [class~="dark:bg-sky-800"],
+html.dark body [class~="dark:bg-cyan-800"],
+html.dark body [class~="dark:bg-teal-800"],
+html.dark body [class~="dark:bg-emerald-800"],
+html.dark body [class~="dark:bg-green-800"] {
+    background-color: #1e3a8a;
+}
+
+html.dark body [class~="dark:bg-rose-900"],
+html.dark body [class~="dark:bg-red-900"],
+html.dark body [class~="dark:bg-pink-900"],
+html.dark body [class~="dark:bg-amber-900"],
+html.dark body [class~="dark:bg-orange-900"],
+html.dark body [class~="dark:bg-yellow-900"] {
+    background-color: #450a0a;
+}
+
+html.dark body [class~="dark:bg-rose-800"],
+html.dark body [class~="dark:bg-red-800"],
+html.dark body [class~="dark:bg-pink-800"],
+html.dark body [class~="dark:bg-amber-800"],
+html.dark body [class~="dark:bg-orange-800"],
+html.dark body [class~="dark:bg-yellow-800"] {
+    background-color: #7f1d1d;
+}
+
+html.dark body [class*="dark:bg-indigo-900/"],
+html.dark body [class*="dark:bg-blue-900/"],
+html.dark body [class*="dark:bg-purple-900/"],
+html.dark body [class*="dark:bg-violet-900/"],
+html.dark body [class*="dark:bg-sky-900/"],
+html.dark body [class*="dark:bg-cyan-900/"],
+html.dark body [class*="dark:bg-teal-900/"],
+html.dark body [class*="dark:bg-emerald-900/"],
+html.dark body [class*="dark:bg-green-900/"] {
+    background-color: #172554;
+}
+
+html.dark body [class*="dark:bg-red-900/"],
+html.dark body [class*="dark:bg-rose-900/"],
+html.dark body [class*="dark:bg-pink-900/"],
+html.dark body [class*="dark:bg-orange-900/"],
+html.dark body [class*="dark:bg-amber-900/"],
+html.dark body [class*="dark:bg-yellow-900/"] {
+    background-color: #450a0a;
+}
+
+html.dark body [class*="dark:border-indigo-"],
+html.dark body [class*="dark:border-blue-"],
+html.dark body [class*="dark:border-purple-"],
+html.dark body [class*="dark:border-violet-"],
+html.dark body [class*="dark:border-sky-"],
+html.dark body [class*="dark:border-cyan-"],
+html.dark body [class*="dark:border-teal-"],
+html.dark body [class*="dark:border-emerald-"],
+html.dark body [class*="dark:border-green-"] {
+    border-color: #1e40af;
+}
+
+html.dark body [class*="dark:border-red-"],
+html.dark body [class*="dark:border-rose-"],
+html.dark body [class*="dark:border-pink-"],
+html.dark body [class*="dark:border-orange-"],
+html.dark body [class*="dark:border-amber-"],
+html.dark body [class*="dark:border-yellow-"] {
+    border-color: #991b1b;
+}
+
+html.dark body [class*="dark:text-indigo-"],
+html.dark body [class*="dark:text-blue-"],
+html.dark body [class*="dark:text-purple-"],
+html.dark body [class*="dark:text-violet-"],
+html.dark body [class*="dark:text-sky-"],
+html.dark body [class*="dark:text-cyan-"],
+html.dark body [class*="dark:text-teal-"],
+html.dark body [class*="dark:text-emerald-"],
+html.dark body [class*="dark:text-green-"] {
+    color: #bfdbfe;
+}
+
+html.dark body [class*="dark:text-red-"],
+html.dark body [class*="dark:text-rose-"],
+html.dark body [class*="dark:text-pink-"],
+html.dark body [class*="dark:text-orange-"],
+html.dark body [class*="dark:text-amber-"],
+html.dark body [class*="dark:text-yellow-"] {
+    color: #fecaca;
+}
+
+html.dark body [class~="dark:text-indigo-100"],
+html.dark body [class~="dark:text-indigo-200"],
+html.dark body [class~="dark:text-indigo-300"],
+html.dark body [class~="dark:text-blue-100"],
+html.dark body [class~="dark:text-blue-200"],
+html.dark body [class~="dark:text-blue-300"],
+html.dark body [class~="dark:text-purple-300"],
+html.dark body [class~="dark:text-violet-300"],
+html.dark body [class~="dark:text-cyan-300"],
+html.dark body [class~="dark:text-teal-300"],
+html.dark body [class~="dark:text-emerald-300"],
+html.dark body [class~="dark:text-green-300"] {
+    color: #bfdbfe;
+}
+
+html.dark body [class~="dark:text-red-100"],
+html.dark body [class~="dark:text-red-200"],
+html.dark body [class~="dark:text-red-300"],
+html.dark body [class~="dark:text-rose-100"],
+html.dark body [class~="dark:text-rose-200"],
+html.dark body [class~="dark:text-rose-300"],
+html.dark body [class~="dark:text-pink-300"],
+html.dark body [class~="dark:text-amber-300"],
+html.dark body [class~="dark:text-orange-300"],
+html.dark body [class~="dark:text-yellow-300"] {
+    color: #fecaca;
+}

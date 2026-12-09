@@ -2,22 +2,22 @@
 /* Action Research Admin Theme */
 
 :root {
-    --primary: #2586e6;
-    --secondary: #14243d;
+    --primary: #1d4ed8;
+    --secondary: #0f172a;
 }
 
 /* Main content */
 .content-wrapper {
-    background: #f5f7fb;
+    background: #f8fafc;
 }
 
 /* Sidebar */
 .main-sidebar {
-    background: #14243d !important;
+    background: #0f172a !important;
 }
 
 .brand-link {
-    background: #101d35 !important;
+    background: #020617 !important;
     border-bottom: 1px solid rgba(255,255,255,.08) !important;
 }
 
@@ -34,12 +34,12 @@
 }
 
 .nav-sidebar .nav-link:hover {
-    background: rgba(37,134,230,.15) !important;
+    background: rgba(29,78,216,.2) !important;
     color: #ffffff !important;
 }
 
 .nav-sidebar .nav-link.active {
-    background: #2586e6 !important;
+    background: #1d4ed8 !important;
     color: #ffffff !important;
 }
 
@@ -72,14 +72,55 @@
 
 /* Buttons */
 .btn-primary {
-    background: #2586e6 !important;
-    border-color: #2586e6 !important;
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
     border-radius: 7px !important;
+}
+
+.text-primary,
+.text-info,
+.text-success {
+    color: #1d4ed8 !important;
+}
+
+.text-danger,
+.text-warning {
+    color: #dc2626 !important;
+}
+
+.bg-primary,
+.bg-info,
+.bg-success {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+}
+
+.bg-danger,
+.bg-warning {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
 }
 
 /* Tables */
 .table thead th {
-    background: #f5f7fb;
+    background: #f8fafc;
     color: #344158;
     font-weight: 650;
+}
+
+html.dark .content-wrapper {
+    background: #020617;
+}
+
+html.dark .main-header,
+html.dark .card,
+html.dark .card-header {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #e2e8f0;
+}
+
+html.dark .table thead th {
+    background: #111827;
+    color: #e2e8f0;
 }

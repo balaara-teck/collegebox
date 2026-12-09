@@ -91,7 +91,7 @@ body {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background-color: #10b981;
+  background-color: #1d4ed8;
   color: #ffffff;
   font-size: 20px;
   width: 60px;
@@ -108,7 +108,7 @@ body {
 }
 
 .floating-btn:hover {
-  background-color: #059669;
+  background-color: #1e40af;
   transform: scale(1.05);
 }
 
@@ -170,12 +170,12 @@ body {
    Buttons
 ========================== */
 .whatsapp-share-btn {
-  background-color: #25d366;
+  background-color: #1d4ed8;
   color: #ffffff;
 }
 
 .whatsapp-share-btn:hover {
-  background-color: #20b058;
+  background-color: #1e40af;
 }
 
 .chat-button {
@@ -204,8 +204,8 @@ body {
 }
 
 .date-badge {
-  color: #166534;
-  background-color: #d1fae5;
+  color: #1e3a8a;
+  background-color: #dbeafe;
   font-weight: 600;
   padding: 4px 12px;
   border-radius: 16px;
@@ -286,13 +286,13 @@ html.dark body #theme-toggle {
 }
 
 html.dark body .floating-btn {
-  background-color: #10b981;
+  background-color: #1d4ed8;
   color: #ffffff;
   border: none;
 }
 
 html.dark body .floating-btn:hover {
-  background-color: #059669;
+  background-color: #1e40af;
 }
 
 html.dark body .research-card {
@@ -305,11 +305,11 @@ html.dark body .read_more:hover {
 }
 
 html.dark body .whatsapp-share-btn {
-  background-color: #25d366;
+  background-color: #1d4ed8;
 }
 
 html.dark body .whatsapp-share-btn:hover {
-  background-color: #20b058;
+  background-color: #1e40af;
 }
 
 html.dark body .chat-button {
@@ -327,8 +327,8 @@ html.dark body .researcher-badge {
 }
 
 html.dark body .date-badge {
-  color: #86efac;
-  background-color: #065f46;
+  color: #bfdbfe;
+  background-color: #1e3a8a;
 }
 
 /* ==========================
@@ -422,11 +422,9 @@ html.dark body section.pricing-page .dark\:text-gray-300 {
         linear-gradient(#f3f4f6, #f3f4f6) padding-box,
         conic-gradient(
             from var(--angle),
-            #3b82f6,
-            #8b5cf6,
-            #06b6d4,
-            #22c55e,
-            #3b82f6
+            #1d4ed8,
+            #dc2626,
+            #1d4ed8
         ) border-box;
     animation: rotate-border 4s linear infinite;
 }
@@ -437,9 +435,7 @@ html.dark body section.pricing-page .dark\:text-gray-300 {
         conic-gradient(
             from var(--angle),
             #60a5fa,
-            #a78bfa,
-            #22d3ee,
-            #4ade80,
+            #f87171,
             #60a5fa
         ) border-box;
 }
