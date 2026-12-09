@@ -233,6 +233,9 @@ class QQuixCatalogueTests(TestCase):
         self.assertEqual(home_page.status_code, 200)
         self.assertContains(home_page, "Start an examination")
         self.assertContains(home_page, "styles/brand.css")
+        self.assertContains(home_page, "imagery/collegebox-preview.png")
+        self.assertContains(home_page, 'content="1200"')
+        self.assertContains(home_page, 'content="630"')
         self.assertContains(
             home_page,
             reverse("q_quix:exam_selection"),
@@ -1459,6 +1462,15 @@ class QQuixRankingTests(TestCase):
             name="Mathematics",
             slug="mathematics",
         )
+
+    def test_leaderboard_includes_collegebox_social_preview(self):
+        response = self.client.get(reverse("q_quix:leaderboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "og:image")
+        self.assertContains(response, "imagery/collegebox-preview.png")
+        self.assertContains(response, 'content="1200"')
+        self.assertContains(response, 'content="630"')
 
     def test_user_a_and_user_b_are_ranked_by_cumulative_points(self):
         self.create_completed_attempt(self.user_a, 100, 80, 20)

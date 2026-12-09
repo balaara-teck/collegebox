@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Q-Quix{% endblock %}</title>
+    {% include "q_quix/social_meta.html" %}
     <script>
         if (localStorage.getItem("nightMode") === "true") {
             document.documentElement.classList.add("dark");

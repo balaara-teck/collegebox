@@ -1,0 +1,16 @@
+{% load static %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CollegeBox">
+<meta property="og:title" content="Q-Quix | CollegeBox">
+<meta property="og:description" content="Practice exams, track your progress, and see Q-Quix rankings.">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'imagery/collegebox-preview.png' %}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CollegeBox logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Q-Quix | CollegeBox">
+<meta name="twitter:description" content="Practice exams, track your progress, and see Q-Quix rankings.">
+<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'imagery/collegebox-preview.png' %}">
+<meta name="twitter:image:alt" content="CollegeBox logo">
