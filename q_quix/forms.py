@@ -37,6 +37,17 @@ class ExamCategoryForm(StaffModelForm):
             "description": forms.Textarea(attrs={"rows": 3}),
         }
 
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        duplicates = ExamCategory.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise forms.ValidationError(
+                "A category with this name already exists."
+            )
+        return name
+
 
 class SubjectForm(StaffModelForm):
     class Meta:
@@ -45,6 +56,24 @@ class SubjectForm(StaffModelForm):
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        category = cleaned_data.get("category")
+        name = cleaned_data.get("name")
+        if category and name:
+            duplicates = Subject.objects.filter(
+                category=category,
+                name__iexact=name,
+            )
+            if self.instance.pk:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                self.add_error(
+                    "name",
+                    "A subject with this name already exists in this category.",
+                )
+        return cleaned_data
 
 
 class QuestionForm(StaffModelForm):

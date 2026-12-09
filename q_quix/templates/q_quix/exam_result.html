@@ -15,6 +15,9 @@
         </a>
     {% else %}
         <p class="mt-1 text-sm text-slate-500">Completed {{ attempt.submitted_at|date:"N j, Y, P" }}</p>
+        <p class="mt-2 text-sm font-medium text-emerald-700">
+            All questions in this subject are complete. This attempt has been submitted.
+        </p>
     {% endif %}
     <div class="mt-6 grid gap-3 sm:grid-cols-3">
         <div class="rounded-xl bg-emerald-50 p-4"><span class="text-xs text-emerald-800">Correct</span><strong class="mt-1 block text-2xl text-emerald-800">{{ correct_count }}</strong></div>
@@ -22,7 +25,22 @@
         <div class="rounded-xl bg-amber-50 p-4"><span class="text-xs text-amber-800">{% if is_in_progress %}Unanswered so far{% else %}Unanswered{% endif %}</span><strong class="mt-1 block text-2xl text-amber-800">{{ unanswered_count }}</strong></div>
     </div>
     {% if not is_in_progress %}
-        <p class="mt-5 text-lg font-semibold">Accuracy: {{ attempt.accuracy_percent|floatformat:2 }}%</p>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="rounded-xl bg-slate-50 p-3"><span class="text-xs text-slate-500">Correct × 3</span><strong class="mt-1 block text-lg">{{ score_breakdown.correct_points|floatformat:2 }}</strong></div>
+            <div class="rounded-xl bg-slate-50 p-3"><span class="text-xs text-slate-500">Wrong × -1</span><strong class="mt-1 block text-lg">{{ score_breakdown.wrong_points|floatformat:2 }}</strong></div>
+            <div class="rounded-xl bg-slate-50 p-3"><span class="text-xs text-slate-500">Timeout × 0.3</span><strong class="mt-1 block text-lg">{{ score_breakdown.timeout_points|floatformat:2 }}</strong></div>
+            <div class="rounded-xl bg-slate-50 p-3"><span class="text-xs text-slate-500">Skipped × 0</span><strong class="mt-1 block text-lg">0.00</strong></div>
+            <div class="rounded-xl bg-indigo-50 p-3"><span class="text-xs text-indigo-800">Final exam score</span><strong class="mt-1 block text-lg text-indigo-800">{{ score_breakdown.final_score|floatformat:2 }}</strong></div>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border p-3"><span class="text-xs text-slate-500">Previous cumulative</span><strong class="mt-1 block text-lg">{{ previous_cumulative_points|floatformat:2 }}</strong></div>
+            <div class="rounded-xl border p-3"><span class="text-xs text-slate-500">New cumulative</span><strong class="mt-1 block text-lg">{{ new_cumulative_points|floatformat:2 }}</strong></div>
+            <div class="rounded-xl border p-3"><span class="text-xs text-slate-500">Skipped</span><strong class="mt-1 block text-lg">{{ skipped_count }}</strong></div>
+        </div>
+    {% else %}
+        <div class="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+            Current exam points are provisional and are not added to cumulative rankings until finalization.
+        </div>
     {% endif %}
     <a href="{% url 'q_quix:home' %}" class="mt-5 inline-flex rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700">
         Back to examinations

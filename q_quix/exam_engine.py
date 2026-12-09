@@ -9,7 +9,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import AttemptQuestion, ExamAttempt
-from .rankings import leaderboard_positions as _leaderboard_positions
+from .rankings import (
+    calculate_attempt_score,
+    leaderboard_positions as _leaderboard_positions,
+)
+from .models import QQuixProfile
 
 
 class NoQuestionsAvailable(Exception):
@@ -92,44 +96,41 @@ def switch_attempt_subject(attempt, subject):
             attempt=locked_attempt,
             position=locked_attempt.current_position,
         )
+        if current.status == AttemptQuestion.Status.PENDING:
+            next_position = current.position
+            old_questions_from = current.position
+        elif current.status in (
+            AttemptQuestion.Status.ANSWERED,
+            AttemptQuestion.Status.SKIPPED,
+            AttemptQuestion.Status.TIMED_OUT,
+        ):
+            next_position = current.position + 1
+            old_questions_from = next_position
+        else:
+            raise ValueError("The current question cannot be switched.")
+
         used_question_ids = AttemptQuestion.objects.filter(
             attempt=locked_attempt,
+            position__lt=next_position,
         ).values_list("question_id", flat=True)
         questions = list(
             subject.questions.filter(is_active=True)
-            .exclude(pk__in=used_question_ids)
             .exclude(
                 pk__in=resolved_question_ids(locked_attempt.user_id)
             )
+            .exclude(pk__in=used_question_ids)
             .values_list("pk", "time_limit_seconds")
         )
         if not questions:
             raise NoQuestionsAvailable
         random.SystemRandom().shuffle(questions)
 
-        if current.status == AttemptQuestion.Status.PENDING:
-            current.status = AttemptQuestion.Status.SKIPPED
-            current.selected_option = ""
-            current.is_correct = None
-            current.answered_at = None
-            current.save(
-                update_fields=(
-                    "status",
-                    "selected_option",
-                    "is_correct",
-                    "answered_at",
-                )
-            )
-        elif current.status != AttemptQuestion.Status.TIMED_OUT:
-            raise ValueError("The current question cannot be switched.")
-
         AttemptQuestion.objects.filter(
             attempt=locked_attempt,
-            position__gt=current.position,
+            position__gte=old_questions_from,
         ).delete()
 
         now = timezone.now()
-        next_position = current.position + 1
         attempt_questions = [
             AttemptQuestion(
                 attempt=locked_attempt,
@@ -150,7 +151,7 @@ def switch_attempt_subject(attempt, subject):
 
         locked_attempt.subject = subject
         locked_attempt.current_position = next_position
-        locked_attempt.total_questions = current.position + len(questions)
+        locked_attempt.total_questions = next_position + len(questions) - 1
         locked_attempt.save(
             update_fields=("subject", "current_position", "total_questions")
         )
@@ -203,6 +204,9 @@ def finalize_attempt(attempt):
         if locked_attempt.status != ExamAttempt.Status.IN_PROGRESS:
             return locked_attempt
 
+        profile, _ = QQuixProfile.objects.select_for_update().get_or_create(
+            user_id=locked_attempt.user_id
+        )
         attempt_questions = list(
             AttemptQuestion.objects.select_for_update()
             .select_related("question")
@@ -212,9 +216,10 @@ def finalize_attempt(attempt):
         correct = 0
         wrong = 0
         unanswered = 0
+        skipped = 0
         for answer in attempt_questions:
             if answer.status == AttemptQuestion.Status.PENDING:
-                answer.status = AttemptQuestion.Status.SKIPPED
+                answer.status = AttemptQuestion.Status.TIMED_OUT
                 answer.selected_option = ""
                 answer.is_correct = None
                 answer.save(
@@ -229,13 +234,27 @@ def finalize_attempt(attempt):
                 else:
                     wrong += 1
                 answer.save(update_fields=("is_correct",))
-            else:
+            elif answer.status == AttemptQuestion.Status.TIMED_OUT:
                 unanswered += 1
+            elif answer.status == AttemptQuestion.Status.SKIPPED:
+                skipped += 1
+
+        final_score = calculate_attempt_score(
+            correct,
+            wrong,
+            unanswered,
+            skipped,
+        )
+        previous_cumulative_points = profile.cumulative_points
+        new_cumulative_points = previous_cumulative_points + final_score
 
         locked_attempt.total_questions = len(attempt_questions)
         locked_attempt.correct_answers = correct
         locked_attempt.wrong_answers = wrong
         locked_attempt.unanswered_questions = unanswered
+        locked_attempt.skipped_questions = skipped
+        locked_attempt.final_score = final_score
+        locked_attempt.score_applied = True
         attempted = correct + wrong
         locked_attempt.accuracy_percent = (
             (
@@ -255,10 +274,30 @@ def finalize_attempt(attempt):
                 "correct_answers",
                 "wrong_answers",
                 "unanswered_questions",
+                "skipped_questions",
+                "final_score",
+                "score_applied",
                 "accuracy_percent",
                 "current_position",
                 "submitted_at",
                 "status",
+            )
+        )
+        profile.cumulative_points = new_cumulative_points
+        profile.cumulative_correct_answers += correct
+        profile.cumulative_wrong_answers += wrong
+        profile.cumulative_unanswered_questions += unanswered
+        profile.cumulative_skipped_questions += skipped
+        profile.completed_examinations += 1
+        profile.save(
+            update_fields=(
+                "cumulative_points",
+                "cumulative_correct_answers",
+                "cumulative_wrong_answers",
+                "cumulative_unanswered_questions",
+                "cumulative_skipped_questions",
+                "completed_examinations",
+                "updated_at",
             )
         )
     return locked_attempt

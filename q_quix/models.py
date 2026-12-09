@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
 from django.core.validators import MaxValueValidator, MinValueValidator
 
 
@@ -33,6 +34,12 @@ class ExamCategory(models.Model):
     class Meta:
         ordering = ("name",)
         verbose_name_plural = "examination categories"
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                name="q_quix_category_name_ci_uniq",
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -62,6 +69,11 @@ class Subject(models.Model):
             models.UniqueConstraint(
                 fields=("category", "slug"),
                 name="q_quix_subject_cat_slug_uniq",
+            ),
+            models.UniqueConstraint(
+                "category",
+                Lower("name"),
+                name="q_quix_subject_cat_name_ci_uniq",
             ),
         ]
 
@@ -154,6 +166,13 @@ class ExamAttempt(models.Model):
     correct_answers = models.PositiveSmallIntegerField(default=0)
     wrong_answers = models.PositiveSmallIntegerField(default=0)
     unanswered_questions = models.PositiveSmallIntegerField(default=0)
+    skipped_questions = models.PositiveSmallIntegerField(default=0)
+    final_score = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0,
+    )
+    score_applied = models.BooleanField(default=False)
     accuracy_percent = models.DecimalField(
         max_digits=5,
         decimal_places=2,
@@ -206,6 +225,7 @@ class AttemptQuestion(models.Model):
     )
     is_correct = models.BooleanField(null=True, blank=True)
     answered_at = models.DateTimeField(null=True, blank=True)
+    left_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("position",)
@@ -249,6 +269,16 @@ class QQuixProfile(models.Model):
     )
     joined_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    cumulative_points = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+    )
+    cumulative_correct_answers = models.PositiveIntegerField(default=0)
+    cumulative_wrong_answers = models.PositiveIntegerField(default=0)
+    cumulative_unanswered_questions = models.PositiveIntegerField(default=0)
+    cumulative_skipped_questions = models.PositiveIntegerField(default=0)
+    completed_examinations = models.PositiveIntegerField(default=0)
 
     def __str__(self):
         return f"Q-Quix profile for {self.user}"

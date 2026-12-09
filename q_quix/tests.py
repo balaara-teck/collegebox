@@ -6,8 +6,11 @@ from tempfile import TemporaryDirectory
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils.html import strip_tags
 from django.utils import timezone
 from PIL import Image
 
@@ -18,6 +21,7 @@ from .exam_engine import (
 )
 from .forms import ExamSelectionForm, QuestionForm
 from .rankings import (
+    calculate_attempt_score,
     calculate_performance_score,
     leaderboard_rows,
     user_ranking_summary,
@@ -60,10 +64,98 @@ class CollegeBoxAdminTests(TestCase):
 
 
 class QQuixCatalogueMigrationTests(TestCase):
-    def test_legacy_seeded_categories_and_subjects_are_not_present(self):
-        self.assertFalse(ExamCategory.objects.exists())
-        self.assertFalse(Subject.objects.exists())
-        self.assertFalse(Question.objects.exists())
+    def test_additional_question_bank_is_seeded(self):
+        self.assertEqual(Question.objects.filter(is_active=True).count(), 50)
+        self.assertEqual(Subject.objects.count(), 6)
+        self.assertTrue(
+            Subject.objects.filter(
+                category__slug="current-affairs",
+                name="General Knowledge",
+            ).exists()
+        )
+
+
+class QQuixCatalogueDeduplicationMigrationTests(TransactionTestCase):
+    def test_seeded_category_aliases_merge_without_losing_content(self):
+        migrate_from = [("q_quix", "0018_complete_question_bank")]
+        migrate_to = [("q_quix", "0019_shared_unique_catalogue_names")]
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(migrate_from)
+        old_apps = executor.loader.project_state(migrate_from).apps
+        Category = old_apps.get_model("q_quix", "ExamCategory")
+        SubjectRecord = old_apps.get_model("q_quix", "Subject")
+        QuestionRecord = old_apps.get_model("q_quix", "Question")
+        AttemptRecord = old_apps.get_model("q_quix", "ExamAttempt")
+
+        licence_category = Category.objects.get(
+            name="Teacher Licence Examination",
+        )
+        legacy_category = Category.objects.create(
+            name="Teacher Licensure Examination (GTLE)",
+            slug="teacher-licensure-migration-copy",
+        )
+        legacy_subject = SubjectRecord.objects.get(
+            category_id=licence_category.pk,
+            name="General Professional Knowledge",
+        )
+        duplicate_subject = SubjectRecord.objects.create(
+            category_id=legacy_category.pk,
+            name="General Professional Knowledge",
+            slug="migration-gpk-copy",
+        )
+        question = QuestionRecord.objects.create(
+            subject_id=duplicate_subject.pk,
+            text="Question preserved during catalogue merge",
+            option_a="A",
+            option_b="B",
+            option_c="C",
+            option_d="D",
+            correct_option="A",
+        )
+        user = get_user_model().objects.create_user(
+            username="catalogue-migration-user",
+            password="test-password",
+        )
+        attempt = AttemptRecord.objects.create(
+            user_id=user.pk,
+            subject_id=duplicate_subject.pk,
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(migrate_to)
+        new_apps = executor.loader.project_state(migrate_to).apps
+        Category = new_apps.get_model("q_quix", "ExamCategory")
+        SubjectRecord = new_apps.get_model("q_quix", "Subject")
+        QuestionRecord = new_apps.get_model("q_quix", "Question")
+        AttemptRecord = new_apps.get_model("q_quix", "ExamAttempt")
+
+        merged_category = Category.objects.get(
+            name="Teacher Licence Examination",
+        )
+        self.assertEqual(
+            Category.objects.filter(name="Teacher Licence Examination").count(),
+            1,
+        )
+        merged_subject = SubjectRecord.objects.get(
+            category_id=merged_category.pk,
+            name="General Professional Knowledge",
+        )
+        self.assertEqual(
+            SubjectRecord.objects.filter(
+                category_id=merged_category.pk,
+                name="General Professional Knowledge",
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            QuestionRecord.objects.get(pk=question.pk).subject_id,
+            merged_subject.pk,
+        )
+        self.assertEqual(
+            AttemptRecord.objects.get(pk=attempt.pk).subject_id,
+            merged_subject.pk,
+        )
 
 
 class QQuixCatalogueTests(TestCase):
@@ -141,9 +233,9 @@ class QQuixCatalogueTests(TestCase):
         self.assertContains(response, self.category.name)
         self.assertNotContains(response, "10-question exam")
         subject_rows = response.context["selection_data"]["subjects"]
-        self.assertEqual(
+        self.assertIn(
+            {"id": self.subject.pk, "category_id": self.category.pk},
             subject_rows,
-            [{"id": self.subject.pk, "category_id": self.category.pk}],
         )
 
     def test_normal_users_do_not_see_staff_controls_on_q_quix_home(self):
@@ -229,11 +321,84 @@ class QQuixStaffManagementTests(TestCase):
             },
         )
         self.assertEqual(question_response.status_code, 302)
-        question = Question.objects.get()
+        question = Question.objects.get(
+            subject=subject,
+            text="Which option is correct?",
+        )
         self.assertEqual(question.subject, subject)
         self.assertEqual(question.created_by, self.staff)
         self.assertEqual(question.time_limit_seconds, 30)
         self.assertFalse(question.is_active)
+
+    def test_staff_share_categories_and_cannot_create_duplicate_names(self):
+        other_staff = get_user_model().objects.create_user(
+            username="catalogue-staff",
+            password="test-password",
+            is_staff=True,
+        )
+        self.client.force_login(other_staff)
+
+        duplicate_category_response = self.client.post(
+            reverse(
+                "q_quix:staff_resource_create",
+                kwargs={"resource": "categories"},
+            ),
+            {
+                "name": self.category.name.lower(),
+                "slug": "another-staff-practice",
+                "description": "",
+                "is_active": "on",
+            },
+        )
+        self.assertEqual(duplicate_category_response.status_code, 200)
+        self.assertEqual(
+            ExamCategory.objects.filter(
+                name__iexact=self.category.name,
+            ).count(),
+            1,
+        )
+
+        duplicate_subject_response = self.client.post(
+            reverse(
+                "q_quix:staff_resource_create",
+                kwargs={"resource": "subjects"},
+            ),
+            {
+                "category": self.category.pk,
+                "name": self.subject.name.lower(),
+                "slug": "different-mathematics-slug",
+                "description": "",
+                "is_active": "on",
+            },
+        )
+        self.assertEqual(duplicate_subject_response.status_code, 200)
+        self.assertEqual(
+            Subject.objects.filter(
+                category=self.category,
+                name__iexact=self.subject.name,
+            ).count(),
+            1,
+        )
+
+        shared_subject_response = self.client.post(
+            reverse(
+                "q_quix:staff_resource_create",
+                kwargs={"resource": "subjects"},
+            ),
+            {
+                "category": self.category.pk,
+                "name": "Science",
+                "slug": "science",
+                "description": "",
+                "is_active": "on",
+            },
+        )
+        self.assertEqual(shared_subject_response.status_code, 302)
+        shared_subject = Subject.objects.get(
+            category=self.category,
+            slug="science",
+        )
+        self.assertEqual(shared_subject.created_by, other_staff)
 
     def test_staff_share_dashboard_and_can_see_content_creators(self):
         other_staff = get_user_model().objects.create_user(
@@ -269,14 +434,13 @@ class QQuixStaffManagementTests(TestCase):
         self.assertContains(category_list, other_staff.username)
         self.assertContains(category_list, "Subjects")
         self.assertContains(category_list, "Questions")
-        self.assertEqual(
-            category_list.context["page_obj"][0].subject_count,
-            1,
+        category_row = next(
+            row
+            for row in category_list.context["page_obj"]
+            if row.pk == self.category.pk
         )
-        self.assertEqual(
-            category_list.context["page_obj"][0].question_count,
-            1,
-        )
+        self.assertEqual(category_row.subject_count, 1)
+        self.assertEqual(category_row.question_count, 1)
 
     def test_staff_dashboard_paginates_categories_and_subjects_independently(self):
         for index in range(10):
@@ -298,12 +462,12 @@ class QQuixStaffManagementTests(TestCase):
         self.assertEqual(response.status_code, 200)
         categories = response.context["categories"]
         subjects = response.context["subjects"]
-        self.assertEqual(categories.paginator.count, 11)
+        self.assertEqual(categories.paginator.count, 15)
         self.assertEqual(categories.number, 2)
-        self.assertEqual(len(categories), 1)
-        self.assertEqual(subjects.paginator.count, 11)
+        self.assertEqual(len(categories), 5)
+        self.assertEqual(subjects.paginator.count, 17)
         self.assertEqual(subjects.number, 2)
-        self.assertEqual(len(subjects), 1)
+        self.assertEqual(len(subjects), 7)
         self.assertContains(response, "?category_page=1&amp;subject_page=2")
         self.assertContains(response, "?category_page=2&amp;subject_page=1")
 
@@ -467,7 +631,7 @@ class QQuixExamFlowTests(TestCase):
             },
         )
 
-    def test_exam_uses_all_active_questions_without_showing_a_total(self):
+    def test_exam_page_shows_progress_and_all_action_buttons(self):
         self.add_questions(3)
         response = self.start_exam()
 
@@ -478,10 +642,20 @@ class QQuixExamFlowTests(TestCase):
             reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
         )
         self.assertEqual(exam_page.status_code, 200)
-        self.assertContains(exam_page, "Question 1")
+        self.assertContains(exam_page, "Question 1:")
+        self.assertContains(exam_page, "Time left")
+        self.assertContains(exam_page, "Seen since joining")
+        self.assertContains(exam_page, "Answered")
+        self.assertContains(exam_page, "Correct")
+        self.assertContains(exam_page, "Wrong")
+        self.assertContains(exam_page, "Unanswered + skipped")
+        self.assertNotContains(exam_page, "Total questions")
         self.assertNotContains(exam_page, "of 3")
-        self.assertContains(exam_page, "Time for this question")
-        self.assertContains(exam_page, "Correct 0")
+        self.assertContains(exam_page, "Save &amp; exit")
+        self.assertContains(exam_page, "Skip")
+        self.assertContains(exam_page, "Submit answer")
+        self.assertEqual(exam_page.context["lifetime_stats"]["seen_count"], 1)
+        self.assertEqual(exam_page.context["lifetime_stats"]["missed_count"], 0)
 
     def test_user_can_start_with_one_active_question(self):
         self.add_questions(1)
@@ -584,7 +758,10 @@ class QQuixExamFlowTests(TestCase):
                 "answered_count": 2,
                 "correct_count": 1,
                 "wrong_count": 1,
-                "unanswered_count": 2,
+                "unanswered_count": 1,
+                "skipped_count": 1,
+                "seen_count": 5,
+                "missed_count": 2,
             },
         )
 
@@ -605,7 +782,10 @@ class QQuixExamFlowTests(TestCase):
                 "answered_count": 3,
                 "correct_count": 2,
                 "wrong_count": 1,
-                "unanswered_count": 2,
+                "unanswered_count": 1,
+                "skipped_count": 1,
+                "seen_count": 6,
+                "missed_count": 2,
             },
         )
 
@@ -698,7 +878,7 @@ class QQuixExamFlowTests(TestCase):
             ),
         )
 
-    def test_different_path_marks_current_unanswered_and_switches_question_stream(self):
+    def test_different_path_replaces_the_pending_question_at_the_same_position(self):
         self.add_questions(13)
         self.start_exam()
         attempt = ExamAttempt.objects.get()
@@ -744,15 +924,15 @@ class QQuixExamFlowTests(TestCase):
         self.assertEqual(ExamAttempt.objects.count(), 1)
         attempt.refresh_from_db()
         self.assertEqual(attempt.subject, another_subject)
-        self.assertEqual(attempt.current_position, 12)
-        self.assertEqual(attempt.total_questions, 13)
+        self.assertEqual(attempt.current_position, 11)
+        self.assertEqual(attempt.total_questions, 12)
 
-        unanswered = AttemptQuestion.objects.get(
+        current = AttemptQuestion.objects.get(
             attempt=attempt,
             position=11,
         )
-        self.assertEqual(unanswered.status, AttemptQuestion.Status.SKIPPED)
-        self.assertEqual(unanswered.selected_option, "")
+        self.assertEqual(current.status, AttemptQuestion.Status.PENDING)
+        self.assertEqual(current.question.subject, another_subject)
         self.assertEqual(
             AttemptQuestion.objects.filter(
                 attempt=attempt,
@@ -764,13 +944,13 @@ class QQuixExamFlowTests(TestCase):
         self.assertEqual(
             AttemptQuestion.objects.filter(
                 attempt=attempt,
-                position__gte=12,
+                position__gte=11,
                 question__subject=another_subject,
             ).count(),
             2,
         )
         exam_page = self.client.get(take_url)
-        self.assertContains(exam_page, "Question 12")
+        self.assertContains(exam_page, "Question 11")
 
     def test_result_url_shows_live_progress_and_returns_to_current_question(self):
         self.add_questions(3)
@@ -858,7 +1038,7 @@ class QQuixExamFlowTests(TestCase):
             name="Empty category",
             slug="empty-category",
         )
-        Subject.objects.create(
+        empty_subject = Subject.objects.create(
             category=empty_category,
             name="Unavailable subject",
             slug="unavailable-subject",
@@ -882,14 +1062,17 @@ class QQuixExamFlowTests(TestCase):
         result_page = self.client.get(result_url)
 
         self.assertEqual(result_page.status_code, 200)
-        self.assertContains(result_page, "Continue with another subject")
-        self.assertEqual(
-            [
-                subject.pk
-                for subject in result_page.context["suggested_subjects"]
-            ],
-            [suggested_subject.pk],
+        self.assertContains(
+            result_page,
+            "All questions in this subject are complete.",
         )
+        self.assertContains(result_page, "Continue with another subject")
+        suggested_subject_ids = {
+            subject.pk for subject in result_page.context["suggested_subjects"]
+        }
+        self.assertIn(suggested_subject.pk, suggested_subject_ids)
+        self.assertNotIn(self.subject.pk, suggested_subject_ids)
+        self.assertNotIn(empty_subject.pk, suggested_subject_ids)
         self.assertContains(result_page, suggested_category.name)
 
         start_response = self.client.post(
@@ -976,7 +1159,9 @@ class QQuixExamFlowTests(TestCase):
         self.assertEqual(attempt.status, ExamAttempt.Status.SUBMITTED)
         self.assertEqual(attempt.correct_answers, 0)
         self.assertEqual(attempt.wrong_answers, 1)
-        self.assertEqual(attempt.unanswered_questions, 2)
+        self.assertEqual(attempt.unanswered_questions, 1)
+        self.assertEqual(attempt.skipped_questions, 1)
+        self.assertEqual(attempt.final_score, Decimal("-0.70"))
 
         result_url = reverse("q_quix:exam_result", kwargs={"attempt_id": attempt.pk})
         result_page = self.client.get(result_url)
@@ -1008,7 +1193,94 @@ class QQuixExamFlowTests(TestCase):
         for scope in ("subject", "category", "overall"):
             self.assertEqual(positions[scope]["rank"], 2)
             self.assertEqual(positions[scope]["participants"], 2)
-            self.assertEqual(positions[scope]["label"], "2nd")
+            self.assertEqual(positions[scope]["label"], "2")
+
+    def test_question_leaderboard_uses_each_users_points_for_that_question(self):
+        question = self.add_questions(1)[0]
+        timeout_user = get_user_model().objects.create_user(
+            username="question-timeout",
+            password="test-password",
+        )
+        unranked_user = get_user_model().objects.create_user(
+            username="question-unattempted",
+            password="test-password",
+        )
+        wrong_user = get_user_model().objects.create_user(
+            username="question-wrong",
+            password="test-password",
+        )
+        skipped_user = get_user_model().objects.create_user(
+            username="question-skipped",
+            password="test-password",
+        )
+        outcomes = (
+            (
+                self.user,
+                AttemptQuestion.Status.ANSWERED,
+                "A",
+                True,
+            ),
+            (
+                wrong_user,
+                AttemptQuestion.Status.ANSWERED,
+                "B",
+                False,
+            ),
+            (
+                timeout_user,
+                AttemptQuestion.Status.TIMED_OUT,
+                "",
+                None,
+            ),
+            (
+                skipped_user,
+                AttemptQuestion.Status.SKIPPED,
+                "",
+                None,
+            ),
+        )
+        for user, status, selected_option, is_correct in outcomes:
+            attempt = ExamAttempt.objects.create(
+                user=user,
+                subject=self.subject,
+                status=ExamAttempt.Status.SUBMITTED,
+                total_questions=1,
+                score_applied=True,
+            )
+            AttemptQuestion.objects.create(
+                attempt=attempt,
+                question=question,
+                position=1,
+                status=status,
+                selected_option=selected_option,
+                is_correct=is_correct,
+            )
+
+        rows = leaderboard_rows(question_id=question.pk)
+
+        self.assertEqual(
+            [row["total_points"] for row in rows],
+            [
+                Decimal("3.00"),
+                Decimal("0.30"),
+                Decimal("0.00"),
+                Decimal("-1.00"),
+            ],
+        )
+        self.assertEqual(
+            [row["user_id"] for row in rows],
+            [self.user.pk, timeout_user.pk, skipped_user.pk, wrong_user.pk],
+        )
+        self.assertNotIn(unranked_user.pk, {row["user_id"] for row in rows})
+        response = self.client.get(
+            reverse(
+                "q_quix:question_leaderboard",
+                kwargs={"question_id": question.pk},
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, question.text)
+        self.assertEqual(response.context["participants"], 4)
 
     def test_mixed_attempt_leaderboards_use_each_questions_subject(self):
         self.add_questions(2)
@@ -1026,6 +1298,15 @@ class QQuixExamFlowTests(TestCase):
         attempt = ExamAttempt.objects.get()
         take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
 
+        first_answer = self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "action": "answer",
+                "selected_option": "A",
+            },
+        )
+        self.assertEqual(first_answer.status_code, 302)
         self.start_exam(another_category, another_subject)
         for position, selected_option in ((2, "A"), (3, "B")):
             response = self.client.post(
@@ -1076,6 +1357,27 @@ class QQuixExamFlowTests(TestCase):
         return finalize_attempt(attempt)
 
 
+class QQuixPointScoringTests(TestCase):
+    def test_timeout_questions_are_worth_three_tenths_of_a_point(self):
+        self.assertEqual(
+            calculate_attempt_score(1, 1, 1, 1),
+            Decimal("2.30"),
+        )
+
+    def test_competition_ranking_ties(self):
+        records = [
+            {"user_id": 1, "correct_count": 0, "wrong_count": 0, "unanswered_count": 0, "skipped_count": 0, "completed_examinations": 1, "total_points": Decimal("100")},
+            {"user_id": 2, "correct_count": 0, "wrong_count": 0, "unanswered_count": 0, "skipped_count": 0, "completed_examinations": 1, "total_points": Decimal("150")},
+            {"user_id": 3, "correct_count": 0, "wrong_count": 0, "unanswered_count": 0, "skipped_count": 0, "completed_examinations": 1, "total_points": Decimal("75")},
+        ]
+        rows = __import__("q_quix.rankings", fromlist=["_rank_users"])._rank_users(records)
+        self.assertEqual([row["rank"] for row in rows], [1, 2, 3])
+
+        records[0]["total_points"] = Decimal("150")
+        tie_rows = __import__("q_quix.rankings", fromlist=["_rank_users"])._rank_users(records)
+        self.assertEqual([row["rank"] for row in tie_rows], [1, 1, 3])
+
+
 class QQuixRankingTests(TestCase):
     def setUp(self):
         user_model = get_user_model()
@@ -1093,8 +1395,8 @@ class QQuixRankingTests(TestCase):
             password="test-password",
         )
         self.category = ExamCategory.objects.create(
-            name="BECE",
-            slug="bece",
+            name="BECE Ranking",
+            slug="ranking-bece",
         )
         self.subject = Subject.objects.create(
             category=self.category,
@@ -1102,7 +1404,7 @@ class QQuixRankingTests(TestCase):
             slug="mathematics",
         )
 
-    def test_user_a_and_user_b_example_uses_weighted_performance(self):
+    def test_user_a_and_user_b_are_ranked_by_cumulative_points(self):
         self.create_completed_attempt(self.user_a, 100, 80, 20)
         self.create_completed_attempt(self.user_b, 60, 24, 16)
 
@@ -1112,58 +1414,85 @@ class QQuixRankingTests(TestCase):
         self.assertEqual(rows[0]["attempted_count"], 180)
         self.assertEqual(rows[0]["unanswered_count"], 20)
         self.assertEqual(rows[0]["accuracy"], Decimal("55.56"))
-        self.assertEqual(rows[0]["performance_score"], Decimal("73.33"))
+        self.assertEqual(rows[0]["performance_score"], Decimal("226.00"))
         self.assertEqual(rows[1]["attempted_count"], 84)
         self.assertEqual(rows[1]["unanswered_count"], 16)
         self.assertEqual(rows[1]["accuracy"], Decimal("71.43"))
-        self.assertEqual(rows[1]["performance_score"], Decimal("66.86"))
+        self.assertEqual(rows[1]["performance_score"], Decimal("160.80"))
 
-    def test_accuracy_excludes_unanswered_and_zero_attempt_users_are_unranked(self):
+    def test_timeout_questions_are_ranked_and_accuracy_ignores_them(self):
         self.create_completed_attempt(self.user_a, 2, 1, 7)
         self.create_completed_attempt(self.user_b, 0, 0, 5)
 
         rows = leaderboard_rows()
         summary = user_ranking_summary(self.user_b.pk)
 
-        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["accuracy"], Decimal("66.67"))
         self.assertEqual(rows[0]["attempted_count"], 3)
-        self.assertEqual(summary["overall"]["rank"], None)
+        self.assertEqual(rows[1]["user"], self.user_b)
+        self.assertEqual(rows[1]["accuracy"], Decimal("0.00"))
+        self.assertEqual(rows[1]["total_points"], Decimal("1.50"))
+        self.assertEqual(summary["overall"]["rank"], 2)
         self.assertEqual(summary["overall"]["accuracy"], Decimal("0.00"))
 
-    def test_exact_score_tie_uses_accuracy_then_identical_performance_shares_rank(self):
-        self.create_completed_attempt(self.user_a, 2, 298, 0)
-        self.create_completed_attempt(self.user_b, 1, 74, 0)
+    def test_users_with_equal_points_share_competition_rank(self):
+        self.create_completed_attempt(self.user_a, 2, 1, 0)
+        self.create_completed_attempt(self.user_b, 2, 1, 0)
         third_user = get_user_model().objects.create_user(
             username="ranking-c",
             password="test-password",
         )
-        self.create_completed_attempt(third_user, 2, 298, 0)
+        self.create_completed_attempt(third_user, 1, 0, 0)
 
-        rows = leaderboard_rows()
+        rows = {row["user"].username: row for row in leaderboard_rows()}
 
-        self.assertEqual(
-            [row["user"].username for row in rows],
-            ["ranking-b", "ranking-a", "ranking-c"],
-        )
-        self.assertEqual([row["rank"] for row in rows], [1, 2, 2])
-        self.assertEqual(rows[0]["performance_exact"], rows[1]["performance_exact"])
-        self.assertGreater(rows[0]["accuracy_exact"], rows[1]["accuracy_exact"])
+        self.assertEqual(rows["ranking-a"]["rank"], 1)
+        self.assertEqual(rows["ranking-b"]["rank"], 1)
+        self.assertEqual(rows["ranking-c"]["rank"], 3)
 
-    def test_equal_accuracy_and_capped_volume_tie_uses_correct_count(self):
+    def test_more_cumulative_points_rank_higher(self):
         self.create_completed_attempt(self.user_a, 100, 100, 0)
         self.create_completed_attempt(self.user_b, 120, 120, 0)
 
         rows = leaderboard_rows()
 
         self.assertEqual(rows[0]["user"], self.user_b)
-        self.assertEqual(rows[0]["performance_score"], Decimal("70.00"))
-        self.assertEqual(rows[1]["performance_score"], Decimal("70.00"))
+        self.assertEqual(rows[0]["performance_score"], Decimal("240.00"))
+        self.assertEqual(rows[1]["performance_score"], Decimal("200.00"))
+
+    def test_dashboard_aggregates_multiple_subjects_under_one_category(self):
+        science = Subject.objects.create(
+            category=self.category,
+            name="Science",
+            slug="science",
+        )
+        self.create_completed_attempt(self.user_a, 2, 0, 0, subject=self.subject)
+        self.create_completed_attempt(self.user_a, 1, 0, 0, subject=science)
+
+        summary = user_ranking_summary(self.user_a.pk)
+
+        self.assertEqual(len(summary["categories"]), 1)
+        category_row = summary["categories"][0]
+        self.assertEqual(category_row["category"], self.category)
+        self.assertEqual(category_row["correct_count"], 3)
+        self.assertEqual(category_row["total_points"], Decimal("9.00"))
+        self.assertEqual(len(summary["subjects"]), 2)
+
+        self.client.force_login(self.user_a)
+        dashboard = self.client.get(reverse("q_quix:dashboard"))
+
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(len(dashboard.context["rankings"]["categories"]), 1)
+        self.assertEqual(
+            dashboard.context["rankings"]["categories"][0]["category"],
+            self.category,
+        )
 
     def test_leaderboards_are_scoped_to_category_and_subject(self):
         other_category = ExamCategory.objects.create(
-            name="WASSCE",
-            slug="wassce",
+            name="WASSCE Ranking",
+            slug="ranking-wassce",
         )
         other_subject = Subject.objects.create(
             category=other_category,
@@ -1184,8 +1513,14 @@ class QQuixRankingTests(TestCase):
         self.assertEqual([row["user"] for row in biology_rows], [self.user_b])
         self.assertEqual(
             {(row["category"].slug, row["subject"].slug) for row in summary["subjects"]},
-            {("bece", "mathematics"), ("wassce", "biology")},
+            {("ranking-bece", "mathematics"), ("ranking-wassce", "biology")},
         )
+        category_positions = {
+            row["category"].slug: row
+            for row in summary["categories"]
+        }
+        self.assertEqual(category_positions["ranking-bece"]["rank"], 2)
+        self.assertEqual(category_positions["ranking-wassce"]["rank"], 1)
         self.client.force_login(self.user_b)
         dashboard = self.client.get(reverse("q_quix:dashboard"))
         category_page = self.client.get(
@@ -1206,18 +1541,117 @@ class QQuixRankingTests(TestCase):
 
         self.assertEqual(dashboard.status_code, 200)
         self.assertContains(dashboard, "Overall position")
+        visible_dashboard_text = " ".join(
+            strip_tags(dashboard.content.decode()).split()
+        )
+        self.assertEqual(visible_dashboard_text.count("BECE"), 1)
+        self.assertContains(dashboard, "Category rank 2")
+        self.assertContains(dashboard, "Category rank 1")
         self.assertContains(dashboard, "Subject and paper positions")
         self.assertEqual(category_page.status_code, 200)
         self.assertContains(category_page, self.user_a.username)
         self.assertEqual(subject_page.status_code, 200)
         self.assertContains(subject_page, self.user_b.username)
 
-    @override_settings(Q_QUIX_RANKING_BENCHMARK_CORRECT_ANSWERS=50)
-    def test_volume_benchmark_is_configurable_and_capped(self):
+    def test_answer_in_unfinished_exam_immediately_updates_all_leaderboards(self):
+        rival = get_user_model().objects.create_user(
+            username="ranking-rival",
+            password="test-password",
+        )
+        self.create_completed_attempt(rival, 1, 0, 0)
+        question = Question.objects.create(
+            subject=self.subject,
+            text="Live ranking question",
+            option_a="Correct",
+            option_b="Wrong",
+            option_c="Other",
+            option_d="Other",
+            correct_option="A",
+            is_active=True,
+        )
+        attempt = ExamAttempt.objects.create(
+            user=self.user_a,
+            subject=self.subject,
+            total_questions=1,
+        )
+        AttemptQuestion.objects.create(
+            attempt=attempt,
+            question=question,
+            position=1,
+            status=AttemptQuestion.Status.ANSWERED,
+            selected_option="A",
+            is_correct=True,
+        )
+
+        overall = leaderboard_rows()
+        category = leaderboard_rows(category_id=self.category.pk)
+        subject = leaderboard_rows(subject_id=self.subject.pk)
+        for rows in (overall, category, subject):
+            self.assertEqual(rows[0]["user"], self.user_a)
+            self.assertEqual(rows[0]["total_points"], Decimal("3.00"))
+
+        self.client.force_login(self.user_a)
+        response = self.client.get(reverse("q_quix:leaderboard"))
+        self.assertContains(response, "ranking-a")
+        self.assertContains(response, "3.00")
+
+    def test_skip_and_timeout_are_ranked_before_exam_completion(self):
+        timeout_question, skipped_question = Question.objects.bulk_create(
+            [
+                Question(
+                    subject=self.subject,
+                    text="Unanswered live ranking question",
+                    option_a="Correct",
+                    option_b="Wrong",
+                    option_c="Other",
+                    option_d="Other",
+                    correct_option="A",
+                    is_active=True,
+                ),
+                Question(
+                    subject=self.subject,
+                    text="Skipped live ranking question",
+                    option_a="Correct",
+                    option_b="Wrong",
+                    option_c="Other",
+                    option_d="Other",
+                    correct_option="A",
+                    is_active=True,
+                ),
+            ]
+        )
+        attempt = ExamAttempt.objects.create(
+            user=self.user_a,
+            subject=self.subject,
+            total_questions=2,
+        )
+        AttemptQuestion.objects.create(
+            attempt=attempt,
+            question=timeout_question,
+            position=1,
+            status=AttemptQuestion.Status.TIMED_OUT,
+        )
+        AttemptQuestion.objects.create(
+            attempt=attempt,
+            question=skipped_question,
+            position=2,
+            status=AttemptQuestion.Status.SKIPPED,
+        )
+
+        for rows in (
+            leaderboard_rows(),
+            leaderboard_rows(category_id=self.category.pk),
+            leaderboard_rows(subject_id=self.subject.pk),
+        ):
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["total_points"], Decimal("0.30"))
+            self.assertEqual(rows[0]["unanswered_count"], 1)
+            self.assertEqual(rows[0]["skipped_count"], 1)
+
+    def test_performance_score_uses_the_point_formula(self):
         score = calculate_performance_score(75, 25)
 
-        self.assertEqual(score["volume_score"], Decimal("100.00"))
-        self.assertEqual(score["performance_score"], Decimal("85.00"))
+        self.assertEqual(score["performance_score"], Decimal("200.00"))
 
     def test_uploaded_profile_picture_is_shown_on_public_q_quix_pages(self):
         self.create_completed_attempt(self.user_a, 1, 0, 0)
@@ -1443,6 +1877,13 @@ class QQuixQuestionHistoryTests(TestCase):
         self.assertContains(page, "You skipped this question")
         self.assertContains(page, "You did not answer before time expired")
         self.assertContains(page, "Correct answer")
+        self.assertContains(
+            page,
+            reverse(
+                "q_quix:question_leaderboard",
+                args=(page.context["question_items"][0].question.pk,),
+            ),
+        )
 
         self.client.logout()
         response = self.client.get(url)

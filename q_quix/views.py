@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
@@ -38,7 +40,11 @@ from .models import (
     Question,
     Subject,
 )
-from .rankings import leaderboard_rows, user_ranking_summary
+from .rankings import (
+    calculate_attempt_score,
+    leaderboard_rows,
+    user_ranking_summary,
+)
 
 
 RESOURCE_CONFIG = {
@@ -97,9 +103,10 @@ def _global_question_number(attempt, position):
 
 
 def _lifetime_question_counts(user):
-    return AttemptQuestion.objects.filter(
+    answers = AttemptQuestion.objects.filter(
         attempt__user=user,
-    ).aggregate(
+    )
+    counts = answers.aggregate(
         answered_count=Count(
             "pk",
             filter=Q(status=AttemptQuestion.Status.ANSWERED),
@@ -120,14 +127,21 @@ def _lifetime_question_counts(user):
         ),
         unanswered_count=Count(
             "pk",
-            filter=Q(
-                status__in=(
-                    AttemptQuestion.Status.SKIPPED,
-                    AttemptQuestion.Status.TIMED_OUT,
-                )
-            ),
+            filter=Q(status=AttemptQuestion.Status.TIMED_OUT),
+        ),
+        skipped_count=Count(
+            "pk",
+            filter=Q(status=AttemptQuestion.Status.SKIPPED),
         ),
     )
+    counts["seen_count"] = answers.filter(
+        Q(status__in=_resolved_question_statuses())
+        | Q(question_started_at__isnull=False)
+    ).values("question_id").distinct().count()
+    counts["missed_count"] = (
+        counts["unanswered_count"] + counts["skipped_count"]
+    )
+    return counts
 
 
 def _home_context(form=None, user=None):
@@ -234,21 +248,39 @@ def start_exam(request):
 
 def _question_counts(attempt):
     answers = AttemptQuestion.objects.filter(attempt=attempt)
-    return {
-        "correct_count": answers.filter(
+    correct_count = answers.filter(
             status=AttemptQuestion.Status.ANSWERED,
             is_correct=True,
-        ).count(),
-        "wrong_count": answers.filter(
+        ).count()
+    wrong_count = answers.filter(
             status=AttemptQuestion.Status.ANSWERED,
             is_correct=False,
-        ).count(),
-        "unanswered_count": answers.filter(
-            status__in=(
-                AttemptQuestion.Status.SKIPPED,
-                AttemptQuestion.Status.TIMED_OUT,
-            )
-        ).count(),
+        ).count()
+    unanswered_count = answers.filter(
+            status=AttemptQuestion.Status.TIMED_OUT,
+        ).count()
+    skipped_count = answers.filter(
+            status=AttemptQuestion.Status.SKIPPED,
+        ).count()
+    attempted_count = answers.filter(
+            status=AttemptQuestion.Status.ANSWERED,
+        ).count()
+    progress_count = answers.exclude(
+            status=AttemptQuestion.Status.PENDING,
+        ).count()
+    return {
+        "correct_count": correct_count,
+        "wrong_count": wrong_count,
+        "unanswered_count": unanswered_count,
+        "skipped_count": skipped_count,
+        "attempted_count": attempted_count,
+        "progress_count": progress_count,
+        "current_points": calculate_attempt_score(
+            correct_count,
+            wrong_count,
+            unanswered_count,
+            skipped_count,
+        ),
     }
 
 
@@ -316,6 +348,8 @@ def _render_exam_question(request, attempt, current):
             "options": options,
             "time_remaining": time_remaining,
             "lifetime_stats": _lifetime_question_counts(request.user),
+            "leaderboard": leaderboard_positions(attempt),
+            "exam_counts": _question_counts(attempt),
         },
     )
 
@@ -534,6 +568,20 @@ def exam_result(request, attempt_id):
             .select_related("category")
             .order_by("category__name", "name")
         )
+    profile = QQuixProfile.objects.filter(user=request.user).first()
+    if is_in_progress:
+        previous_cumulative_points = profile.cumulative_points if profile else Decimal("0")
+        new_cumulative_points = previous_cumulative_points
+    else:
+        new_cumulative_points = profile.cumulative_points if profile else Decimal("0")
+        previous_cumulative_points = new_cumulative_points - attempt.final_score
+    score_breakdown = {
+        "correct_points": Decimal(attempt.correct_answers) * Decimal("3"),
+        "wrong_points": -Decimal(attempt.wrong_answers),
+        "timeout_points": Decimal(attempt.unanswered_questions) * Decimal("0.3"),
+        "skipped_points": Decimal("0"),
+        "final_score": attempt.final_score if not is_in_progress else Decimal("0"),
+    }
     return render(
         request,
         "q_quix/exam_result.html",
@@ -541,6 +589,9 @@ def exam_result(request, attempt_id):
             "attempt": attempt,
             "leaderboard": leaderboard_positions(attempt),
             "is_in_progress": is_in_progress,
+            "previous_cumulative_points": previous_cumulative_points,
+            "new_cumulative_points": new_cumulative_points,
+            "score_breakdown": score_breakdown,
             "suggested_subjects": suggested_subjects,
             "question_number": _global_question_number(
                 attempt,
@@ -694,19 +745,21 @@ def question_history(request):
     )
 
 
-def _leaderboard_page(request, *, category=None, subject=None):
+def _leaderboard_page(request, *, category=None, subject=None, question=None):
     rows = leaderboard_rows(
         category_id=category.pk if category else None,
         subject_id=subject.pk if subject else None,
+        question_id=question.pk if question else None,
     )
     categories = ExamCategory.objects.prefetch_related("subjects").order_by("name")
-    title = (
-        f"{category.name} · {subject.name} Leaderboard"
-        if subject
-        else f"{category.name} Leaderboard"
-        if category
-        else "Q-Quix Overall Leaderboard"
-    )
+    if question:
+        title = f"{category.name} · {subject.name} Question Leaderboard"
+    elif subject:
+        title = f"{category.name} · {subject.name} Leaderboard"
+    elif category:
+        title = f"{category.name} Leaderboard"
+    else:
+        title = "Q-Quix Overall Leaderboard"
     page_obj = Paginator(rows, 50).get_page(request.GET.get("page"))
     return render(
         request,
@@ -717,6 +770,7 @@ def _leaderboard_page(request, *, category=None, subject=None):
             "categories": categories,
             "active_category": category,
             "active_subject": subject,
+            "active_question": question,
             "participants": len(rows),
         },
     )
@@ -744,9 +798,27 @@ def subject_leaderboard(request, category_slug, subject_slug):
     )
 
 
+def question_leaderboard(request, question_id):
+    question = get_object_or_404(
+        Question.objects.select_related("subject", "subject__category"),
+        pk=question_id,
+    )
+    return _leaderboard_page(
+        request,
+        category=question.subject.category,
+        subject=question.subject,
+        question=question,
+    )
+
+
 @login_required
 def user_dashboard(request):
     profile = QQuixProfile.objects.filter(user=request.user).first()
+    active_attempt = _active_attempt_for(request.user)
+    rankings = user_ranking_summary(
+        request.user.pk,
+        current_attempt=active_attempt,
+    )
     profile_form = QQuixProfileForm(
         request.POST or None,
         request.FILES or None,
@@ -767,9 +839,10 @@ def user_dashboard(request):
         request,
         "q_quix/dashboard.html",
         {
-            "rankings": user_ranking_summary(request.user.pk),
+            "rankings": rankings,
             "profile_form": profile_form,
             "profile": profile,
+            "active_attempt": active_attempt,
         },
     )
 

@@ -91,6 +91,7 @@ class ExamAttemptAdmin(admin.ModelAdmin):
         "subject",
         "status",
         "correct_answers",
+        "final_score",
         "total_questions",
         "started_at",
     )
@@ -103,6 +104,9 @@ class ExamAttemptAdmin(admin.ModelAdmin):
         "correct_answers",
         "wrong_answers",
         "unanswered_questions",
+        "skipped_questions",
+        "final_score",
+        "score_applied",
         "accuracy_percent",
     )
     inlines = (AttemptQuestionInline,)
@@ -110,6 +114,6 @@ class ExamAttemptAdmin(admin.ModelAdmin):
 
 @admin.register(QQuixProfile)
 class QQuixProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "joined_at", "updated_at")
+    list_display = ("user", "cumulative_points", "completed_examinations", "joined_at", "updated_at")
     search_fields = ("user__username", "user__first_name", "user__last_name")
     readonly_fields = ("joined_at", "updated_at")

@@ -113,6 +113,14 @@ class SearchScopeTests(TestCase):
                 self.assertContains(response, f'value="{scope}"')
 
 
+class ActionResearchListingEmptyStateTests(TestCase):
+    def test_action_research_listing_explains_when_no_content_is_available(self):
+        response = self.client.get(reverse("all_action_research"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No action research content is available yet.")
+
+
 class ActionResearchPaymentPreviewTests(TestCase):
     def setUp(self):
         self.research = ActionResearchModel.objects.create(

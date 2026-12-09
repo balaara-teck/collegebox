@@ -1,76 +1,89 @@
 {% extends "q_quix/flow_base.html" %}
 
 {% block title %}Examination | Q-Quix{% endblock %}
+{% block body_class %}q-quix-exam{% endblock %}
+{% block header_padding %}py-2{% endblock %}
+{% block main_padding %}py-3 sm:py-4{% endblock %}
+{% block theme_toggle %}{% endblock %}
 
 {% block brand %}
-    <span class="flex items-center gap-3">
-        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+    <span class="flex min-w-0 items-center gap-2">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
         </span>
-        <span>
-            <strong class="block text-lg">Q-Quix Examination</strong>
-            <span class="text-xs text-slate-500">{{ attempt.subject.category.name }} · {{ attempt.subject.name }}</span>
+        <span class="min-w-0">
+            <strong class="block text-base leading-tight">Q-Quix Examination</strong>
+            <span class="block max-w-[16rem] truncate text-xs text-slate-500">{{ attempt.subject.category.name }} · {{ attempt.subject.name }}</span>
         </span>
     </span>
 {% endblock %}
 
 {% block header_actions %}
-    <div class="text-right">
-        <span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Time for this question</span>
+    <div class="text-right leading-tight">
+        <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">Time left</span>
         <strong id="exam-timer" class="font-mono text-lg text-indigo-700" data-seconds="{{ time_remaining }}">--:--</strong>
     </div>
 {% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-3xl">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm font-semibold text-slate-700">Question {{ question_number }}</p>
-        <div class="flex flex-wrap items-center gap-4">
-            <div id="exam-lifetime-stats" class="text-xs font-semibold" aria-live="polite">
-                <span class="mr-2 uppercase tracking-wide text-slate-500">Since joining Q-Quix:</span>
-                <span class="mr-2 text-indigo-700">Answered {{ lifetime_stats.answered_count }}</span>
-                <span class="mr-2 text-emerald-700">Correct {{ lifetime_stats.correct_count }}</span>
-                <span class="mr-2 text-rose-700">Wrong {{ lifetime_stats.wrong_count }}</span>
-                <span class="text-amber-700">Unanswered {{ lifetime_stats.unanswered_count }}</span>
-            </div>
-            <a href="{% url 'q_quix:exam_result' attempt.pk %}" class="text-sm font-semibold text-indigo-700 underline hover:text-indigo-900">
-                View progress
-            </a>
+<div class="mx-auto max-w-4xl">
+    <section class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Your Q-Quix progress" aria-live="polite">
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2">
+            <span class="block text-[10px] font-semibold uppercase tracking-wide text-indigo-700">Seen since joining</span>
+            <strong class="text-lg">{{ lifetime_stats.seen_count }}</strong>
         </div>
-    </div>
+        <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">Answered</span>
+            <strong class="text-lg">{{ lifetime_stats.answered_count }}</strong>
+        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+            <span class="block text-[10px] font-semibold uppercase tracking-wide text-emerald-700">Correct</span>
+            <strong class="text-lg text-emerald-800">{{ lifetime_stats.correct_count }}</strong>
+        </div>
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2">
+            <span class="block text-[10px] font-semibold uppercase tracking-wide text-rose-700">Wrong</span>
+            <strong class="text-lg text-rose-800">{{ lifetime_stats.wrong_count }}</strong>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+            <span class="block text-[10px] font-semibold uppercase tracking-wide text-amber-700">Unanswered + skipped</span>
+            <strong class="text-lg text-amber-800">{{ lifetime_stats.missed_count }}</strong>
+            <span class="block text-[10px] text-amber-700">{{ lifetime_stats.unanswered_count }} timed out · {{ lifetime_stats.skipped_count }} skipped</span>
+        </div>
+    </section>
 
-    <form method="post" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" id="exam-form">
+    <form method="post" class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5" id="exam-form">
         {% csrf_token %}
         <input type="hidden" name="position" value="{{ position }}">
         <fieldset>
-            <legend class="text-lg font-semibold leading-7">{{ question.text|linebreaksbr }}</legend>
+            <legend class="mb-2 text-base font-semibold leading-6 sm:text-lg">
+                Question {{ question_number }}: {{ question.text|linebreaksbr }}
+            </legend>
             {% if question.image %}
-                <img src="{{ question.image.url }}" alt="Question illustration" class="mt-5 max-h-80 rounded-xl border border-slate-200 object-contain">
+                <img src="{{ question.image.url }}" alt="Question illustration" class="mb-3 max-h-24 rounded-lg border border-slate-200 object-contain">
             {% endif %}
-            <div class="mt-6 space-y-3">
+            <div class="grid gap-2 sm:grid-cols-2">
                 {% for option, text in options %}
-                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 hover:border-indigo-400">
+                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-sm hover:border-indigo-400">
                         <input type="radio" name="selected_option" value="{{ option }}"
                                {% if current.selected_option == option %}checked{% endif %}
-                               class="mt-1 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                               class="mt-0.5 h-4 w-4 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500">
                         <span><strong>{{ option }}.</strong> {{ text|linebreaksbr }}</span>
                     </label>
                 {% endfor %}
             </div>
         </fieldset>
-        <p class="mt-5 text-xs text-slate-500">Submitted answers cannot be changed. If you leave now, this question's timer keeps running.</p>
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-            <button type="submit" name="action" value="leave"
-                    class="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50">
-                Save and exit
-            </button>
-            <div class="flex flex-wrap gap-3">
+        <div class="sticky bottom-0 z-10 -mx-3 -mb-3 mt-3 border-t border-slate-200 bg-white/95 p-3 backdrop-blur sm:-mx-5 sm:-mb-5 sm:p-4">
+            <div class="grid grid-cols-3 gap-2">
+                <button type="submit" name="action" value="leave" title="Save and exit"
+                        class="whitespace-nowrap rounded-lg border border-slate-300 px-2 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-4 sm:text-sm">
+                    Save &amp; exit
+                </button>
                 <button type="submit" name="action" value="skip"
-                        class="rounded-lg border border-amber-300 px-4 py-2 font-semibold text-amber-800 hover:bg-amber-50">
+                        class="whitespace-nowrap rounded-lg border border-amber-300 px-2 py-2.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 sm:px-4 sm:text-sm">
                     Skip
                 </button>
                 <button type="submit" name="action" value="answer"
-                        class="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">
+                        class="whitespace-nowrap rounded-lg bg-indigo-600 px-2 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:text-sm">
                     Submit answer
                 </button>
             </div>
