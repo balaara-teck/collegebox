@@ -339,9 +339,19 @@ def _render_timeout(request, attempt, current):
 
 def _render_exam_question(request, attempt, current):
     expires_at = start_question_timer(current)
+    is_frozen = current.question_paused_at is not None
     time_remaining = max(
         0,
-        int((expires_at - timezone.now()).total_seconds()),
+        int(
+            (
+                expires_at
+                - (
+                    current.question_paused_at
+                    if is_frozen
+                    else timezone.now()
+                )
+            ).total_seconds()
+        ),
     )
     options = [
         (option, value)
@@ -368,6 +378,7 @@ def _render_exam_question(request, attempt, current):
             "question": current.question,
             "options": options,
             "time_remaining": time_remaining,
+            "is_frozen": is_frozen,
             "lifetime_stats": _lifetime_question_counts(request.user),
             "leaderboard": leaderboard_positions(attempt),
             "exam_counts": _question_counts(attempt),
@@ -393,6 +404,7 @@ def exam_take(request, attempt_id):
     leave = False
     redirect_to_result = False
     invalid_answer = False
+    timer_toggled = False
 
     with transaction.atomic():
         locked_attempt = ExamAttempt.objects.select_for_update().get(
@@ -439,13 +451,30 @@ def exam_take(request, attempt_id):
                     )
                 else:
                     expires_at = start_question_timer(current, now)
-                    if expires_at <= now or action == "timeout":
+                    if current.question_paused_at:
+                        if action == "unfreeze":
+                            current.question_expires_at = now + (
+                                expires_at - current.question_paused_at
+                            )
+                            current.question_paused_at = None
+                            current.save(
+                                update_fields=(
+                                    "question_expires_at",
+                                    "question_paused_at",
+                                )
+                            )
+                            timer_toggled = True
+                    elif expires_at <= now or action == "timeout":
                         expired = mark_question_timed_out(current, now)
                         if not expired:
                             expired = (
                                 current.status
                                 == AttemptQuestion.Status.TIMED_OUT
                             )
+                    elif action == "freeze":
+                        current.question_paused_at = now
+                        current.save(update_fields=("question_paused_at",))
+                        timer_toggled = True
                     elif action == "leave":
                         selected_option = request.POST.get(
                             "selected_option",
@@ -536,6 +565,8 @@ def exam_take(request, attempt_id):
                 attempt_id=locked_attempt.pk,
             )
         return redirect("q_quix:exam_take", attempt_id=locked_attempt.pk)
+    if timer_toggled:
+        return redirect("q_quix:exam_take", attempt_id=locked_attempt.pk)
     if leave:
         messages.info(request, "Your progress is saved. Resume the exam anytime.")
         return redirect("q_quix:home")
@@ -547,7 +578,11 @@ def exam_take(request, attempt_id):
         return _render_timeout(request, attempt, current)
     if current.status != AttemptQuestion.Status.PENDING:
         return redirect("q_quix:exam_take", attempt_id=attempt.pk)
-    if current.question_expires_at and current.question_expires_at <= now:
+    if (
+        not current.question_paused_at
+        and current.question_expires_at
+        and current.question_expires_at <= now
+    ):
         with transaction.atomic():
             current = AttemptQuestion.objects.select_for_update().select_related(
                 "question"

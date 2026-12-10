@@ -43,7 +43,6 @@ INSTALLED_APPS = [
     'django.contrib.sitemaps',
     'legal.apps.LegalConfig',
 
-   
     'allauth',
     'allauth.account',
     'allauth.socialaccount',

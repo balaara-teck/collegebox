@@ -696,6 +696,61 @@ class QQuixExamFlowTests(TestCase):
             Decimal("0.00"),
         )
 
+    def test_freezing_exam_pauses_timer_and_hides_question_until_unfrozen(self):
+        self.add_questions(2)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        self.client.post(
+            take_url,
+            {"position": 1, "selected_option": "A", "action": "answer"},
+        )
+        attempt.refresh_from_db()
+        current = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=attempt.current_position,
+        )
+        original_expiration = current.question_expires_at
+
+        freeze_response = self.client.post(
+            take_url,
+            {"position": current.position, "action": "freeze"},
+        )
+        current.refresh_from_db()
+        frozen_page = self.client.get(take_url)
+
+        self.assertEqual(freeze_response.status_code, 302)
+        self.assertIsNotNone(current.question_paused_at)
+        self.assertEqual(current.question_expires_at, original_expiration)
+        self.assertTrue(frozen_page.context["is_frozen"])
+        self.assertContains(frozen_page, 'data-frozen="true"')
+        self.assertNotContains(frozen_page, current.question.text)
+        self.assertNotContains(frozen_page, 'name="selected_option"')
+        self.assertContains(frozen_page, "Current exam progress")
+        self.assertContains(frozen_page, "Correct: <strong>1</strong>")
+        self.assertContains(frozen_page, "Points: <strong>3.00</strong>")
+        self.assertContains(frozen_page, "Unfreeze and continue")
+
+        current.question_paused_at = timezone.now() - timedelta(seconds=10)
+        current.save(update_fields=("question_paused_at",))
+        paused_expiration = current.question_expires_at
+        unfreeze_response = self.client.post(
+            take_url,
+            {"position": current.position, "action": "unfreeze"},
+        )
+        current.refresh_from_db()
+        resumed_page = self.client.get(take_url)
+
+        self.assertEqual(unfreeze_response.status_code, 302)
+        self.assertIsNone(current.question_paused_at)
+        self.assertGreaterEqual(
+            current.question_expires_at,
+            paused_expiration + timedelta(seconds=9),
+        )
+        self.assertFalse(resumed_page.context["is_frozen"])
+        self.assertContains(resumed_page, current.question.text)
+        self.assertContains(resumed_page, "Freeze")
+
     def test_exam_page_shows_cumulative_points_after_an_answer(self):
         self.add_questions(2)
         self.start_exam()

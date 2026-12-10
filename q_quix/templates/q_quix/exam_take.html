@@ -20,8 +20,12 @@
 
 {% block header_actions %}
     <div class="text-right leading-tight">
-        <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">Time left</span>
-        <strong id="exam-timer" class="font-mono text-lg text-indigo-700" data-seconds="{{ time_remaining }}">--:--</strong>
+        <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            {% if is_frozen %}Time paused{% else %}Time left{% endif %}
+        </span>
+        <strong id="exam-timer" class="font-mono text-lg text-indigo-700"
+                data-seconds="{{ time_remaining }}"
+                data-frozen="{% if is_frozen %}true{% else %}false{% endif %}">--:--</strong>
     </div>
 {% endblock %}
 
@@ -36,43 +40,70 @@
         <span class="whitespace-nowrap font-medium text-indigo-700" title="Points since joining Q-Quix">Points: <strong>{{ lifetime_stats.total_points }}</strong></span>
     </section>
 
+    {% if is_frozen %}
+        <section class="mb-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 sm:p-4" aria-label="Current exam progress">
+            <h2 class="mb-2 text-sm font-semibold text-indigo-900">Current exam progress</h2>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <span class="font-medium text-indigo-700">Points: <strong>{{ exam_counts.current_points }}</strong></span>
+                <span class="font-medium text-emerald-700">Correct: <strong>{{ exam_counts.correct_count }}</strong></span>
+                <span class="font-medium text-rose-700">Wrong: <strong>{{ exam_counts.wrong_count }}</strong></span>
+                <span class="font-medium text-amber-700">Timed out: <strong>{{ exam_counts.unanswered_count }}</strong></span>
+                <span class="font-medium text-amber-700">Skipped: <strong>{{ exam_counts.skipped_count }}</strong></span>
+            </div>
+        </section>
+    {% endif %}
+
     <form method="post" class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5" id="exam-form">
         {% csrf_token %}
         <input type="hidden" name="position" value="{{ position }}">
-        <fieldset>
-            <legend class="mb-2 text-base font-semibold leading-6 sm:text-lg">
-                Question {{ question_number }}: {{ question.text|linebreaksbr }}
-            </legend>
-            {% if question.image %}
-                <img src="{{ question.image.url }}" alt="Question illustration" class="mb-3 max-h-24 rounded-lg border border-slate-200 object-contain">
-            {% endif %}
-            <div class="grid gap-2 sm:grid-cols-2">
-                {% for option, text in options %}
-                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-sm hover:border-indigo-400">
-                        <input type="radio" name="selected_option" value="{{ option }}"
-                               {% if current.selected_option == option %}checked{% endif %}
-                               class="mt-0.5 h-4 w-4 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span><strong>{{ option }}.</strong> {{ text|linebreaksbr }}</span>
-                    </label>
-                {% endfor %}
-            </div>
-        </fieldset>
-        <div class="sticky bottom-0 z-10 -mx-3 -mb-3 mt-3 border-t border-slate-200 bg-white/95 p-3 backdrop-blur sm:-mx-5 sm:-mb-5 sm:p-4">
-            <div class="grid grid-cols-3 gap-2">
-                <button type="submit" name="action" value="leave" title="Save and exit"
-                        class="whitespace-nowrap rounded-lg border border-slate-300 px-2 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-4 sm:text-sm">
-                    Save &amp; exit
-                </button>
-                <button type="submit" name="action" value="skip"
-                        class="whitespace-nowrap rounded-lg border border-amber-300 px-2 py-2.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 sm:px-4 sm:text-sm">
-                    Skip
-                </button>
-                <button type="submit" name="action" value="answer"
-                        class="whitespace-nowrap rounded-lg bg-indigo-600 px-2 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:text-sm">
-                    Submit answer
+        {% if is_frozen %}
+            <p class="py-8 text-center text-sm text-slate-600">The question and answers are hidden while the exam is frozen.</p>
+            <div class="sticky bottom-0 z-10 -mx-3 -mb-3 mt-3 border-t border-slate-200 bg-white/95 p-3 backdrop-blur sm:-mx-5 sm:-mb-5 sm:p-4">
+                <button type="submit" name="action" value="unfreeze"
+                        class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+                    Unfreeze and continue
                 </button>
             </div>
-        </div>
+        {% else %}
+            <fieldset>
+                <legend class="mb-2 text-base font-semibold leading-6 sm:text-lg">
+                    Question {{ question_number }}: {{ question.text|linebreaksbr }}
+                </legend>
+                {% if question.image %}
+                    <img src="{{ question.image.url }}" alt="Question illustration" class="mb-3 max-h-24 rounded-lg border border-slate-200 object-contain">
+                {% endif %}
+                <div class="grid gap-2 sm:grid-cols-2">
+                    {% for option, text in options %}
+                        <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-sm hover:border-indigo-400">
+                            <input type="radio" name="selected_option" value="{{ option }}"
+                                   {% if current.selected_option == option %}checked{% endif %}
+                                   class="mt-0.5 h-4 w-4 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span><strong>{{ option }}.</strong> {{ text|linebreaksbr }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="sticky bottom-0 z-10 -mx-3 -mb-3 mt-3 border-t border-slate-200 bg-white/95 p-3 backdrop-blur sm:-mx-5 sm:-mb-5 sm:p-4">
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <button type="submit" name="action" value="freeze"
+                            class="whitespace-nowrap rounded-lg border border-indigo-300 px-2 py-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 sm:px-4 sm:text-sm">
+                        Freeze
+                    </button>
+                    <button type="submit" name="action" value="leave" title="Save and exit"
+                            class="whitespace-nowrap rounded-lg border border-slate-300 px-2 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-4 sm:text-sm">
+                        Save &amp; exit
+                    </button>
+                    <button type="submit" name="action" value="skip"
+                            class="whitespace-nowrap rounded-lg border border-amber-300 px-2 py-2.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 sm:px-4 sm:text-sm">
+                        Skip
+                    </button>
+                    <button type="submit" name="action" value="answer"
+                            class="whitespace-nowrap rounded-lg bg-indigo-600 px-2 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:text-sm">
+                        Submit answer
+                    </button>
+                </div>
+            </div>
+        {% endif %}
     </form>
 </div>
 <script>
@@ -80,11 +111,13 @@
     const timer = document.getElementById("exam-timer");
     const form = document.getElementById("exam-form");
     if (!timer || !form) return;
+    const isFrozen = timer.dataset.frozen === "true";
     let remaining = Number(timer.dataset.seconds || 0);
     const render = () => {
         const minutes = Math.floor(remaining / 60);
         const seconds = remaining % 60;
         timer.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        if (isFrozen) return;
         if (remaining <= 0) {
             const timeoutAction = document.createElement("input");
             timeoutAction.type = "hidden";

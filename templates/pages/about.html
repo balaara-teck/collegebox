@@ -2,219 +2,224 @@
 {% extends "pages/home.html" %}
 {% load static %}
 
-{% block title %}About Us | CollegeBox{% endblock %}
+{% block title %}About CollegeBox | Education Made Easier{% endblock %}
 
 {% block content %}
-
-<section class="py-12 about-project bg-gray-50 dark:bg-gray-900 w-full">
-  <div class="max-w-5xl mx-auto px-4">
-
-    <!-- Header -->
-    <div class="text-center mb-10">
-      <h2 class="text-4xl font-bold text-gray-800 dark:text-white">
-        About CollegeBox
-      </h2>
-
-      <p class="mt-3 text-gray-600 dark:text-gray-300 text-lg">
-        Supporting students, teacher trainees and professional teachers
-        through accessible educational resources and practical learning.
-      </p>
-    </div>
-
-    <div class="bg-white dark:bg-gray-800 p-6 md:p-8 rounded-xl shadow-md space-y-8">
-
-      <!-- Introduction -->
+<section class="about-page w-full pb-10">
+  <div class="relative overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-slate-50 px-6 py-12 shadow-sm dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950 md:px-12 md:py-16">
+    <div class="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-200/40 blur-3xl dark:bg-blue-700/20"></div>
+    <div class="relative grid items-center gap-10 lg:grid-cols-[1.15fr_.85fr]">
       <div>
-        <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-3">
-          Who We Are
-        </h3>
-
-        <p class="text-gray-700 dark:text-gray-200 text-base leading-relaxed">
-          CollegeBox is an educational resource platform created to support
-          students in tertiary institutions, teacher trainees and professional
-          teachers. Our goal is to make useful academic materials, teaching
-          resources and examination preparation tools more accessible.
+        <span class="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-4 py-2 text-sm font-bold text-blue-700 shadow-sm dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300">
+          <i class="fas fa-graduation-cap"></i>
+          Built for education
+        </span>
+        <h1 class="mt-6 max-w-3xl text-3xl font-bold leading-[1.12] tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
+          One box for learning,
+          <span class="text-blue-600 dark:text-blue-400">teaching</span>,
+          and growth.
+        </h1>
+        <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
+          CollegeBox brings academic resources, classroom-ready lesson plans,
+          action research, research topics, and practical examination preparation
+          into one accessible learning platform.
         </p>
-
-        <p class="mt-3 text-gray-700 dark:text-gray-200 text-base leading-relaxed">
-          We believe that access to relevant educational resources can make
-          learning, teaching preparation and professional development easier.
-          CollegeBox brings these resources together in one convenient platform.
-        </p>
-      </div>
-
-      <!-- What We Offer -->
-      <div>
-        <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">
-          What We Offer
-        </h3>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-          <!-- Action Research -->
-          <div class="p-5 rounded-lg  dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-            <div class="flex items-center gap-3 mb-3">
-              <span class="text-2xl">📚</span>
-              <h4 class="font-bold text-lg text-gray-800 dark:text-white">
-                Action Research
-              </h4>
-            </div>
-
-            <p class="text-gray-600 dark:text-gray-300 leading-relaxed">
-              Access completed Action Research projects and research materials
-              that help students and teacher trainees understand classroom-based
-              research, identify educational problems and develop practical
-              solutions.
-            </p>
-          </div>
-
-          <!-- Lesson Plans -->
-          <div class="p-5 rounded-lg  dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-            <div class="flex items-center gap-3 mb-3">
-              <span class="text-2xl">📝</span>
-              <h4 class="font-bold text-lg text-gray-800 dark:text-white">
-                Lesson Plans
-              </h4>
-            </div>
-
-            <p class="text-gray-600 dark:text-gray-300 leading-relaxed">
-              Find teaching and lesson planning resources to support lesson
-              preparation, classroom instruction and the professional growth
-              of teachers and teacher trainees.
-            </p>
-          </div>
-
-          <!-- Research Files -->
-          <div class="p-5 rounded-lg  dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-            <div class="flex items-center gap-3 mb-3">
-              <span class="text-2xl">📂</span>
-              <h4 class="font-bold text-lg text-gray-800 dark:text-white">
-                General Educational Resources
-              </h4>
-            </div>
-
-            <p class="text-gray-600 dark:text-gray-300 leading-relaxed">
-              Explore educational documents and academic materials
-              that provide examples, guidance and learning support for
-              academic and professional development.
-            </p>
-          </div>
-
-          <!-- Q-Quix -->
-          <div class="p-5 rounded-lg dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-            <div class="flex items-center gap-3 mb-3">
-              <span class="text-2xl">🧠</span>
-              <h4 class="font-bold text-lg text-gray-800 dark:text-white">
-                Q-Quix
-              </h4>
-            </div>
-
-            <p class="text-gray-600 dark:text-gray-300 leading-relaxed">
-              Q-Quix is an examination practice feature designed for teacher
-              trainees preparing for teacher licensure examinations and
-              professional teachers preparing for promotion examinations.
-              Users can practise questions, test their knowledge and improve
-              their examination readiness.
-            </p>
-          </div>
-
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="{% url 'all_action_research' %}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700">
+            Explore resources
+            <i class="fas fa-arrow-right"></i>
+          </a>
+          <a href="{% url 'contact' %}" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 transition hover:border-blue-400 hover:text-blue-700 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+            <i class="far fa-envelope"></i>
+            Talk to us
+          </a>
         </div>
       </div>
 
-      <!-- Fees and Sustainability -->
-      <div class="p-5 rounded-lg border border-blue-200 dark:border-blue-900 ">
-        <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-3">
-          Our Fees and Sustainability
-        </h3>
-
-        <p class="text-gray-700 dark:text-gray-200 leading-relaxed">
-          CollegeBox is established primarily to support education and
-          professional development. However, hosting educational resources,
-          maintaining the platform, managing files and keeping our services
-          accessible come with operational costs.
-        </p>
-
-        <p class="mt-3  dark:text-gray-200 leading-relaxed">
-          For this reason, some resources and features currently have small
-          access fees. These fees are intended to help maintain the website
-          and support its continued operation. They are not introduced with
-          the intention of making the platform a profit-driven business.
-        </p>
-
-        <p class="mt-3 text-gray-700 dark:text-gray-200 leading-relaxed">
-          <strong class="text-blue-700 dark:text-blue-400">
-            Our commitment:
-          </strong>
-          Once CollegeBox secures sufficient sponsorship to cover its
-          operational and maintenance costs, the access fees will be removed.
-          Our long-term goal is to make these educational resources and
-          services accessible without payment.
-        </p>
+      <div class="relative mx-auto w-full max-w-md">
+        <div class="rounded-3xl border border-white/80 bg-white p-5 shadow-xl shadow-blue-900/10 dark:border-slate-700 dark:bg-slate-800">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-700">
+            <div class="flex items-center gap-3">
+              <img src="{% static 'imagery/image.png' %}" alt="CollegeBox" class="h-12 w-12 rounded-full object-cover">
+              <div>
+                <p class="font-bold text-slate-900 dark:text-white">CollegeBox</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Your learning companion</p>
+              </div>
+            </div>
+            <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 dark:bg-green-900/40 dark:text-green-300">Active</span>
+          </div>
+          <div class="mt-5 grid grid-cols-2 gap-3">
+            <a href="{% url 'all_lesson_plan' %}" class="rounded-2xl bg-blue-50 p-4 transition hover:-translate-y-1 dark:bg-blue-950/50">
+              <i class="fas fa-chalkboard-teacher text-xl text-blue-600"></i>
+              <p class="mt-3 text-sm font-bold text-slate-800 dark:text-white">Lesson Plans</p>
+            </a>
+            <a href="{% url 'all_action_research' %}" class="rounded-2xl bg-slate-50 p-4 transition hover:-translate-y-1 dark:bg-slate-700/60">
+              <i class="fas fa-microscope text-xl text-blue-600"></i>
+              <p class="mt-3 text-sm font-bold text-slate-800 dark:text-white">Action Research</p>
+            </a>
+            <a href="{% url 'all_topics' %}" class="rounded-2xl bg-slate-50 p-4 transition hover:-translate-y-1 dark:bg-slate-700/60">
+              <i class="fas fa-lightbulb text-xl text-blue-600"></i>
+              <p class="mt-3 text-sm font-bold text-slate-800 dark:text-white">Research Topics</p>
+            </a>
+            <a href="{% url 'q_quix:home' %}" class="rounded-2xl bg-blue-50 p-4 transition hover:-translate-y-1 dark:bg-blue-950/50">
+              <i class="fas fa-brain text-xl text-blue-600"></i>
+              <p class="mt-3 text-sm font-bold text-slate-800 dark:text-white">Q-Quix</p>
+            </a>
+          </div>
+        </div>
       </div>
+    </div>
+  </div>
 
-      <!-- Vision -->
+  <div class="mx-auto max-w-6xl px-1 pt-16">
+    <div class="grid gap-8 md:grid-cols-[.75fr_1.25fr]">
       <div>
-        <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-3">
-          Our Vision
-        </h3>
-
-        <p class="text-gray-700 dark:text-gray-200 leading-relaxed">
-          To become a reliable educational resource hub where students,
-          teacher trainees and professional teachers can access useful
-          academic materials, improve their teaching skills, prepare for
-          professional examinations and grow in their careers.
+        <p class="text-sm font-bold uppercase tracking-[0.22em] text-blue-600 dark:text-blue-400">Our purpose</p>
+        <h2 class="mt-3 text-3xl font-bold text-slate-900 dark:text-white md:text-4xl">Removing barriers to useful education.</h2>
+      </div>
+      <div class="space-y-4 text-lg leading-8 text-slate-600 dark:text-slate-300">
+        <p>
+          CollegeBox is a digital education hub created for students in tertiary institutions,
+          teacher trainees, professional teachers, schools, and education stakeholders.
+        </p>
+        <p>
+          We bring credible, practical materials together so people can prepare lessons,
+          understand classroom research, discover academic topics, and practise for professional examinations without starting from scratch.
         </p>
       </div>
+    </div>
 
-      <!-- Mission -->
-      <div>
-        <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-3">
-          Our Mission
-        </h3>
-
-        <p class="text-gray-700 dark:text-gray-200 leading-relaxed">
-          To make educational resources more accessible, encourage knowledge
-          sharing, support academic research and provide practical tools that
-          contribute to the development of teachers and the wider educational
-          community.
-        </p>
+    <div class="mt-14">
+      <div class="mb-7 flex items-end justify-between gap-4">
+        <div>
+          <p class="text-sm font-bold uppercase tracking-[0.22em] text-blue-600 dark:text-blue-400">What you can find</p>
+          <h2 class="mt-3 text-3xl font-bold text-slate-900 dark:text-white">Everything in one learning box</h2>
+        </div>
       </div>
 
-      <!-- Contribution -->
-      <div class="text-center pt-5 border-t border-gray-200 dark:border-gray-700">
-        <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-3">
-          Be Part of CollegeBox
-        </h3>
+      <div class="grid gap-5 md:grid-cols-2">
+        <article class="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60">
+            <i class="fas fa-microscope text-xl"></i>
+          </div>
+          <h3 class="mt-5 text-xl font-bold text-slate-900 dark:text-white">Action Research</h3>
+          <p class="mt-3 leading-7 text-slate-600 dark:text-slate-300">
+            Explore completed projects and practical research examples that help you identify classroom challenges and understand evidence-based solutions.
+          </p>
+          <a href="{% url 'all_action_research' %}" class="mt-5 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400">
+            Browse research <i class="fas fa-arrow-right text-xs transition group-hover:translate-x-1"></i>
+          </a>
+        </article>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-5">
-          Help us grow by sharing useful educational resources, contributing
-          research materials and supporting our mission to make learning
-          resources more accessible.
+        <article class="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60">
+            <i class="fas fa-chalkboard-teacher text-xl"></i>
+          </div>
+          <h3 class="mt-5 text-xl font-bold text-slate-900 dark:text-white">Lesson Plans</h3>
+          <p class="mt-3 leading-7 text-slate-600 dark:text-slate-300">
+            Discover lesson planning resources designed to support preparation, instruction, subject coverage, and professional classroom practice.
+          </p>
+          <a href="{% url 'all_lesson_plan' %}" class="mt-5 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400">
+            Browse lesson plans <i class="fas fa-arrow-right text-xs transition group-hover:translate-x-1"></i>
+          </a>
+        </article>
+
+        <article class="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60">
+            <i class="fas fa-lightbulb text-xl"></i>
+          </div>
+          <h3 class="mt-5 text-xl font-bold text-slate-900 dark:text-white">Research & Academic Resources</h3>
+          <p class="mt-3 leading-7 text-slate-600 dark:text-slate-300">
+            Find research topics and educational documents across subjects, with space to discover useful ideas for academic work and development.
+          </p>
+          <a href="{% url 'all_topics' %}" class="mt-5 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400">
+            Explore topics <i class="fas fa-arrow-right text-xs transition group-hover:translate-x-1"></i>
+          </a>
+        </article>
+
+        <article class="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60">
+            <i class="fas fa-brain text-xl"></i>
+          </div>
+          <h3 class="mt-5 text-xl font-bold text-slate-900 dark:text-white">Q-Quix Examination Practice</h3>
+          <p class="mt-3 leading-7 text-slate-600 dark:text-slate-300">
+            Practise licensure and promotion examination questions, review performance, and build the confidence needed to progress.
+          </p>
+          <a href="{% url 'q_quix:home' %}" class="mt-5 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400">
+            Open Q-Quix <i class="fas fa-arrow-right text-xs transition group-hover:translate-x-1"></i>
+          </a>
+        </article>
+      </div>
+    </div>
+
+    <div class="mt-14 grid gap-5 md:grid-cols-2">
+      <div class="rounded-2xl bg-slate-900 p-7 text-white dark:bg-blue-950">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-blue-300">
+          <i class="fas fa-eye"></i>
+        </div>
+        <p class="mt-5 text-sm font-bold uppercase tracking-[0.18em] text-blue-300">Our vision</p>
+        <p class="mt-3 text-xl font-semibold leading-8">
+          To become a trusted educational resource hub where people learn, teach, prepare, and grow with confidence.
         </p>
+      </div>
+      <div class="rounded-2xl border border-blue-200 bg-blue-50 p-7 dark:border-blue-900 dark:bg-blue-950/50">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-blue-600 dark:bg-slate-900 dark:text-blue-400">
+          <i class="fas fa-bullseye"></i>
+        </div>
+        <p class="mt-5 text-sm font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">Our mission</p>
+        <p class="mt-3 text-xl font-semibold leading-8 text-slate-900 dark:text-white">
+          To make useful educational resources accessible and encourage knowledge sharing across the wider education community.
+        </p>
+      </div>
+    </div>
 
-        <a href="/contact/"
-           class="inline-block bg-blue-600 text-white dark:bg-blue-500
-                  py-3 px-7 rounded-lg hover:bg-blue-700
-                  transition font-semibold">
-          Contact Us
+    <div class="mt-14 overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div class="grid md:grid-cols-[.85fr_1.15fr]">
+        <div class="flex flex-col justify-center bg-blue-600 p-8 text-white md:p-10">
+          <i class="fas fa-seedling text-3xl text-blue-100"></i>
+          <h2 class="mt-5 text-3xl font-bold">Sustainable by purpose</h2>
+          <p class="mt-3 leading-7 text-blue-100">
+            We grow because education deserves dependable access and continued support.
+          </p>
+        </div>
+        <div class="p-8 md:p-10">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white">Why some resources have access fees</h3>
+          <p class="mt-4 leading-7 text-slate-600 dark:text-slate-300">
+            CollegeBox works primarily to support education. Hosting, file management,
+            platform maintenance, and services still require resources. Small access fees help
+            keep the platform running and are not intended to create a profit-driven business.
+          </p>
+          <p class="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4 leading-7 text-slate-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-slate-200">
+            <strong class="text-blue-700 dark:text-blue-300">Our commitment:</strong>
+            as sponsorship grows and operational costs can be covered, we aim to remove access fees and broaden free access.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-14 rounded-3xl border border-slate-200 bg-slate-50 px-6 py-10 text-center dark:border-slate-700 dark:bg-slate-900 md:px-12">
+      <p class="text-sm font-bold uppercase tracking-[0.22em] text-blue-600 dark:text-blue-400">Be part of the community</p>
+      <h2 class="mx-auto mt-3 max-w-3xl text-3xl font-bold text-slate-900 dark:text-white">
+        Help us make useful learning resources easier to find.
+      </h2>
+      <p class="mx-auto mt-4 max-w-2xl leading-7 text-slate-600 dark:text-slate-300">
+        Share useful resources, contribute research materials, ask questions, or support the mission behind CollegeBox.
+      </p>
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <a href="{% url 'contact' %}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-700">
+          <i class="far fa-envelope"></i>
+          Contact CollegeBox
+        </a>
+        <a href="{% url 'donate' %}" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-slate-800 transition hover:border-blue-400 hover:text-blue-700 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
+          <i class="fas fa-hand-holding-heart"></i>
+          Support the platform
         </a>
       </div>
-
-      <!-- Terms and Conditions -->
-      <div class="pt-5 border-t border-gray-200 dark:border-gray-700 text-center">
-        <p class="text-sm text-gray-600 dark:text-gray-400">
-          By using CollegeBox, you agree to our
-          <a href="{% url 'under_development' %}"
-             class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">
-            Terms and Conditions
-          </a>.
-          Please read them to understand the rules governing the use of
-          our resources and services.
-        </p>
-      </div>
-
+      <p class="mt-8 text-sm text-slate-500 dark:text-slate-400">
+        By using CollegeBox, you agree to our
+        <a href="{% url 'under_development' %}" class="font-bold text-blue-600 hover:underline dark:text-blue-400">Terms and Conditions</a>.
+      </p>
     </div>
   </div>
 </section>
-
 {% endblock %}

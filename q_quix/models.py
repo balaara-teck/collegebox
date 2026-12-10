@@ -213,6 +213,7 @@ class AttemptQuestion(models.Model):
     time_limit_seconds = models.PositiveSmallIntegerField(default=30)
     question_started_at = models.DateTimeField(null=True, blank=True)
     question_expires_at = models.DateTimeField(null=True, blank=True)
+    question_paused_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
