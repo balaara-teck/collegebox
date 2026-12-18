@@ -704,3 +704,12 @@ html.dark body .site-footer button:hover {
     left: 0 !important;
   }
 }
+
+@media (max-width: 639px) {
+  body.auth-page .floating-btn,
+  body.auth-page .floating-share-btn,
+  body.auth-page .whatsapp-share-btn,
+  body.auth-page .site-footer {
+    display: none;
+  }
+}

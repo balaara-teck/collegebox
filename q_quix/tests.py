@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -66,7 +67,18 @@ class CollegeBoxAdminTests(TestCase):
 
 class QQuixCatalogueMigrationTests(TestCase):
     def test_additional_question_bank_is_seeded(self):
-        self.assertEqual(Question.objects.filter(is_active=True).count(), 50)
+        self.assertEqual(Question.objects.filter(is_active=True).count(), 49)
+        self.assertEqual(
+            Question.objects.filter(
+                is_active=False,
+                correct_option="",
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            AttemptQuestion.objects.filter(selected_option="E").count(),
+            0,
+        )
         self.assertEqual(Subject.objects.count(), 6)
         self.assertTrue(
             Subject.objects.filter(
@@ -171,9 +183,40 @@ class QQuixCatalogueTests(TestCase):
             slug="mathematics",
         )
 
-    def test_questions_require_subject_and_default_to_thirty_seconds(self):
+    def make_question(self, subject, *, is_active=True):
+        return Question.objects.create(
+            subject=subject,
+            text=f"Question for {subject.name}",
+            option_a="A",
+            option_b="B",
+            option_c="C",
+            option_d="D",
+            correct_option="A",
+            is_active=is_active,
+        )
+
+    def test_questions_require_subject_and_default_to_one_minute(self):
         form = QuestionForm()
-        self.assertEqual(form.fields["time_limit_seconds"].initial, 30)
+        self.assertEqual(form.fields["time_limit_seconds"].initial, 60)
+        self.assertEqual(
+            Question._meta.get_field("time_limit_seconds").default,
+            60,
+        )
+        self.assertEqual(
+            AttemptQuestion._meta.get_field("time_limit_seconds").default,
+            60,
+        )
+        self.assertNotIn("image", form.fields)
+        self.assertNotIn("option_e", form.fields)
+        self.assertEqual(
+            [
+                choice[0]
+                for choice in Question._meta.get_field(
+                    "correct_option"
+                ).choices
+            ],
+            ["A", "B", "C", "D"],
+        )
 
         invalid_form = QuestionForm(
             data={
@@ -189,7 +232,7 @@ class QQuixCatalogueTests(TestCase):
         self.assertFalse(invalid_form.is_valid())
         self.assertIn("subject", invalid_form.errors)
 
-    def test_option_e_is_optional_unless_it_is_the_answer(self):
+    def test_inactive_question_may_lack_an_answer_but_active_question_may_not(self):
         question = Question(
             subject=self.subject,
             text="Which option is correct?",
@@ -197,17 +240,18 @@ class QQuixCatalogueTests(TestCase):
             option_b="B",
             option_c="C",
             option_d="D",
-            correct_option="D",
+            correct_option="",
         )
         question.full_clean()
-        self.assertEqual(question.time_limit_seconds, 30)
+        self.assertEqual(question.time_limit_seconds, 60)
 
-        question.correct_option = "E"
+        question.is_active = True
         with self.assertRaises(ValidationError) as raised:
             question.full_clean()
-        self.assertIn("option_e", raised.exception.message_dict)
+        self.assertIn("correct_option", raised.exception.message_dict)
 
     def test_exam_selection_rejects_subject_from_another_category(self):
+        self.make_question(self.subject)
         other_category = ExamCategory.objects.create(
             name="Other category",
             slug="other-category",
@@ -217,6 +261,7 @@ class QQuixCatalogueTests(TestCase):
             name="Other subject",
             slug="other-subject",
         )
+        self.make_question(other_subject)
         form = ExamSelectionForm(
             data={
                 "category": self.category.pk,
@@ -226,6 +271,67 @@ class QQuixCatalogueTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("subject", form.errors)
+
+    def test_exam_selection_only_lists_active_categories_and_subjects_with_published_questions(self):
+        self.make_question(self.subject)
+        inactive_category = ExamCategory.objects.create(
+            name="Inactive category",
+            slug="inactive-category",
+            is_active=False,
+        )
+        inactive_category_subject = Subject.objects.create(
+            category=inactive_category,
+            name="Inactive category subject",
+            slug="inactive-category-subject",
+        )
+        self.make_question(inactive_category_subject)
+
+        inactive_subject = Subject.objects.create(
+            category=self.category,
+            name="Inactive subject",
+            slug="inactive-subject",
+            is_active=False,
+        )
+        self.make_question(inactive_subject)
+
+        unpublished_subject = Subject.objects.create(
+            category=self.category,
+            name="Unpublished questions",
+            slug="unpublished-questions",
+        )
+        self.make_question(unpublished_subject, is_active=False)
+
+        empty_subject = Subject.objects.create(
+            category=self.category,
+            name="No published questions",
+            slug="no-published-questions",
+        )
+
+        user = get_user_model().objects.create_user(
+            username="catalogue-visibility-user",
+            password="test-password",
+        )
+        self.client.force_login(user)
+        response = self.client.get(reverse("q_quix:exam_selection"))
+
+        self.assertEqual(response.status_code, 200)
+        category_ids = list(
+            response.context["categories"].values_list("pk", flat=True)
+        )
+        subject_ids = list(
+            response.context["subjects"].values_list("pk", flat=True)
+        )
+        self.assertIn(self.category.pk, category_ids)
+        self.assertNotIn(inactive_category.pk, category_ids)
+        self.assertIn(self.subject.pk, subject_ids)
+        self.assertNotIn(inactive_category_subject.pk, subject_ids)
+        self.assertNotIn(inactive_subject.pk, subject_ids)
+        self.assertNotIn(unpublished_subject.pk, subject_ids)
+        self.assertNotIn(empty_subject.pk, subject_ids)
+        self.assertNotContains(response, "Inactive category subject")
+        self.assertNotContains(response, "Inactive subject")
+        self.assertNotContains(response, "Unpublished questions")
+        self.assertNotContains(response, "No published questions")
 
     def test_q_quix_home_links_to_separate_exam_selection_page(self):
         home_page = self.client.get(reverse("q_quix:home"))
@@ -241,7 +347,13 @@ class QQuixCatalogueTests(TestCase):
             reverse("q_quix:exam_selection"),
         )
         self.assertNotContains(home_page, "id_category")
+        self.assertContains(home_page, "Exam rules &amp; learning goals")
+        self.assertContains(
+            home_page,
+            "ultimate goal is to help you learn academic knowledge about the world",
+        )
 
+        self.make_question(self.subject)
         user = get_user_model().objects.create_user(
             username="exam-selection-user",
             password="test-password",
@@ -253,6 +365,7 @@ class QQuixCatalogueTests(TestCase):
         self.assertContains(selection_page, self.category.name)
         self.assertContains(selection_page, "styles/brand.css")
         self.assertNotContains(selection_page, "10-question exam")
+        self.assertContains(selection_page, "Exam rules &amp; learning goals")
         subject_rows = selection_page.context["selection_data"]["subjects"]
         self.assertIn(
             {"id": self.subject.pk, "category_id": self.category.pk},
@@ -347,7 +460,8 @@ class QQuixStaffManagementTests(TestCase):
                 "option_c": "C",
                 "option_d": "D",
                 "correct_option": "B",
-                "time_limit_seconds": "30",
+                "time_limit_seconds": "60",
+                "learning_url": "https://learn.example.org/question",
             },
         )
         self.assertEqual(question_response.status_code, 302)
@@ -357,8 +471,36 @@ class QQuixStaffManagementTests(TestCase):
         )
         self.assertEqual(question.subject, subject)
         self.assertEqual(question.created_by, self.staff)
-        self.assertEqual(question.time_limit_seconds, 30)
+        self.assertEqual(question.time_limit_seconds, 60)
+        self.assertEqual(
+            question.learning_url,
+            "https://learn.example.org/question",
+        )
         self.assertFalse(question.is_active)
+
+        edit_response = self.client.post(
+            reverse(
+                "q_quix:staff_resource_update",
+                kwargs={"resource": "questions", "pk": question.pk},
+            ),
+            {
+                "subject": subject.pk,
+                "text": question.text,
+                "option_a": question.option_a,
+                "option_b": question.option_b,
+                "option_c": question.option_c,
+                "option_d": question.option_d,
+                "correct_option": question.correct_option,
+                "time_limit_seconds": question.time_limit_seconds,
+                "learning_url": "https://learn.example.org/updated-question",
+            },
+        )
+        self.assertEqual(edit_response.status_code, 302)
+        question.refresh_from_db()
+        self.assertEqual(
+            question.learning_url,
+            "https://learn.example.org/updated-question",
+        )
 
     def test_staff_share_categories_and_cannot_create_duplicate_names(self):
         other_staff = get_user_model().objects.create_user(
@@ -696,6 +838,47 @@ class QQuixExamFlowTests(TestCase):
             Decimal("0.00"),
         )
 
+    def test_unpublished_question_in_saved_exam_is_hidden_and_replaced(self):
+        self.add_questions(2)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        current = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=attempt.current_position,
+        )
+        unpublished_text = current.question.text
+        current.question.is_active = False
+        current.question.save(update_fields=("is_active", "updated_at"))
+        take_url = reverse(
+            "q_quix:exam_take",
+            kwargs={"attempt_id": attempt.pk},
+        )
+
+        response = self.client.get(take_url)
+
+        self.assertRedirects(
+            response,
+            reverse("q_quix:exam_selection"),
+            fetch_redirect_response=False,
+        )
+        selection_page = self.client.get(reverse("q_quix:exam_selection"))
+        self.assertContains(
+            selection_page,
+            "A question or subject in your saved exam is no longer available.",
+        )
+        self.assertNotContains(selection_page, unpublished_text)
+
+        self.start_exam()
+        attempt.refresh_from_db()
+        replacement = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=attempt.current_position,
+        )
+        self.assertTrue(replacement.question.is_active)
+        self.assertNotEqual(replacement.question.text, unpublished_text)
+        exam_page = self.client.get(take_url)
+        self.assertContains(exam_page, replacement.question.text)
+
     def test_freezing_exam_pauses_timer_and_hides_question_until_unfrozen(self):
         self.add_questions(2)
         self.start_exam()
@@ -784,10 +967,16 @@ class QQuixExamFlowTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertFalse(ExamAttempt.objects.exists())
-        self.assertContains(
-            response,
-            "There are no active questions",
-            status_code=400,
+        self.assertNotIn(
+            self.category.pk,
+            response.context["selection_data"]["categories"],
+        )
+        available_subject_ids = [
+            row["id"] for row in response.context["selection_data"]["subjects"]
+        ]
+        self.assertNotIn(
+            self.subject.pk,
+            available_subject_ids,
         )
 
     def test_answered_skipped_and_timed_out_questions_are_not_reused_for_life(self):
@@ -1966,6 +2155,106 @@ class QQuixQuestionHistoryTests(TestCase):
         self.assertEqual(len(response.context["question_items"]), 1)
         self.assertEqual(item.selected_option, "B")
         self.assertFalse(item.is_correct)
+
+    def test_learning_resource_uses_valid_url_or_safe_google_search(self):
+        question = Question.objects.create(
+            subject=self.subject,
+            text="Which organelle produces energy in a cell?",
+            option_a="Mitochondrion",
+            option_b="Nucleus",
+            option_c="Ribosome",
+            option_d="Cell wall",
+            correct_option="A",
+            learning_url="https://learn.example.org/cellular-energy",
+        )
+
+        self.assertEqual(
+            question.learning_resource_url,
+            "https://learn.example.org/cellular-energy",
+        )
+
+        question.learning_url = ""
+        question.save(update_fields=("learning_url",))
+        fallback_url = question.learning_resource_url
+        parsed_url = urlparse(fallback_url)
+        search_query = parse_qs(parsed_url.query)["q"][0]
+
+        self.assertEqual(parsed_url.scheme, "https")
+        self.assertEqual(parsed_url.netloc, "www.google.com")
+        self.assertIn(question.text, search_query)
+        self.assertIn(self.subject.name, search_query)
+        self.assertIn(self.category.name, search_query)
+        self.assertIn("concept explanation educational resource", search_query)
+
+        question.learning_url = "javascript:alert(1)"
+        self.assertTrue(
+            question.learning_resource_url.startswith(
+                "https://www.google.com/search?"
+            )
+        )
+        question.text = " \n "
+        self.assertEqual(question.learning_resource_url, "")
+
+    def test_history_shows_a_learning_link_for_each_question(self):
+        questions = self.create_history(self.user, 2)
+        questions[0].learning_url = "https://learn.example.org/first-question"
+        questions[0].save(update_fields=("learning_url",))
+
+        response = self.client.get(reverse("q_quix:question_history"))
+        rendered = response.content.decode()
+
+        self.assertEqual(
+            rendered.count('aria-label="Explore this question further'),
+            2,
+        )
+        self.assertIn(
+            'href="https://learn.example.org/first-question"',
+            rendered,
+        )
+        fallback_url = questions[1].learning_resource_url
+        self.assertIn(f'href="{fallback_url}"', rendered)
+        self.assertEqual(rendered.count('target="_blank"'), 2)
+        self.assertEqual(
+            rendered.count('rel="noopener noreferrer"'),
+            2,
+        )
+
+    def test_learning_links_work_for_all_shared_exam_categories(self):
+        categories = (
+            ("bece", "BECE"),
+            ("wassce", "WASSCE"),
+            ("teacher-licensure", "Teacher Licensure Examination"),
+            ("current-affairs", "Current Affairs"),
+        )
+        for slug, name in categories:
+            category, _ = ExamCategory.objects.get_or_create(
+                slug=slug,
+                defaults={"name": name},
+            )
+            subject = Subject.objects.create(
+                category=category,
+                name="Learning Link Science",
+                slug="learning-link-science",
+            )
+            self.create_history(
+                self.user,
+                1,
+                prefix=f"{slug} learning question",
+                subject=subject,
+            )
+
+        response = self.client.get(reverse("q_quix:question_history"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.content.decode().count(
+                'aria-label="Explore this question further'
+            ),
+            len(categories),
+        )
+        for slug, _ in categories:
+            category = ExamCategory.objects.get(slug=slug)
+            self.assertContains(response, category.name)
 
     def test_seen_questions_are_not_selected_for_another_attempt(self):
         seen_questions = self.create_history(self.user, 3)

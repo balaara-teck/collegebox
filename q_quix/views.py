@@ -25,6 +25,11 @@ from .exam_engine import (
     create_attempt,
     resolved_question_ids,
 )
+from .exam_catalogue import (
+    available_exam_categories,
+    available_exam_questions,
+    available_exam_subjects,
+)
 from .forms import (
     ExamCategoryForm,
     ExamSelectionForm,
@@ -84,6 +89,23 @@ def _active_attempt_for(user):
         .order_by("-started_at")
         .first()
     )
+
+
+def _active_attempt_content_available(attempt):
+    if (
+        not attempt
+        or not attempt.subject.is_active
+        or not attempt.subject.category.is_active
+    ):
+        return False
+    return AttemptQuestion.objects.filter(
+        attempt=attempt,
+        position=attempt.current_position,
+        question__is_active=True,
+        question__subject=attempt.subject,
+        question__subject__is_active=True,
+        question__subject__category__is_active=True,
+    ).exists()
 
 
 def _resolved_question_statuses():
@@ -163,6 +185,9 @@ def _home_context(user=None):
     result_attempt = active_attempt or latest_attempt
     return {
         "active_attempt": active_attempt,
+        "active_attempt_content_available": _active_attempt_content_available(
+            active_attempt
+        ),
         "result_attempt": result_attempt,
         "active_question_number": (
             _global_question_number(
@@ -176,11 +201,8 @@ def _home_context(user=None):
 
 
 def _exam_selection_context(form=None, user=None):
-    categories = ExamCategory.objects.filter(is_active=True)
-    subjects = Subject.objects.filter(
-        is_active=True,
-        category__is_active=True,
-    )
+    categories = available_exam_categories()
+    subjects = available_exam_subjects()
     return {
         **_home_context(user=user),
         "selection_form": form or ExamSelectionForm(),
@@ -220,7 +242,10 @@ def start_exam(request):
             return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
 
         selected_subject = form.cleaned_data["subject"]
-        if selected_subject.pk == active_attempt.subject_id:
+        if (
+            selected_subject.pk == active_attempt.subject_id
+            and _active_attempt_content_available(active_attempt)
+        ):
             return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
 
         try:
@@ -360,7 +385,6 @@ def _render_exam_question(request, attempt, current):
             ("B", current.question.option_b),
             ("C", current.question.option_c),
             ("D", current.question.option_d),
-            ("E", current.question.option_e),
         )
         if value.strip()
     ]
@@ -398,6 +422,12 @@ def exam_take(request, attempt_id):
     if attempt.current_position > attempt.total_questions:
         attempt = finalize_attempt(attempt)
         return redirect("q_quix:exam_result", attempt_id=attempt.pk)
+    if not _active_attempt_content_available(attempt):
+        messages.info(
+            request,
+            "The current question or subject is no longer available. Choose an active subject to continue.",
+        )
+        return redirect("q_quix:exam_selection")
 
     now = timezone.now()
     expired = False
@@ -405,6 +435,7 @@ def exam_take(request, attempt_id):
     redirect_to_result = False
     invalid_answer = False
     timer_toggled = False
+    unavailable_content = False
 
     with transaction.atomic():
         locked_attempt = ExamAttempt.objects.select_for_update().get(
@@ -421,12 +452,23 @@ def exam_take(request, attempt_id):
             current = None
         else:
             current = AttemptQuestion.objects.select_for_update().select_related(
-                "question"
+                "question",
+                "question__subject",
+                "question__subject__category",
             ).get(
                 attempt=locked_attempt,
                 position=locked_attempt.current_position,
             )
-            if request.method == "POST":
+            if (
+                not locked_attempt.subject.is_active
+                or not locked_attempt.subject.category.is_active
+                or not current.question.is_active
+                or not current.question.subject.is_active
+                or not current.question.subject.category.is_active
+                or current.question.subject_id != locked_attempt.subject_id
+            ):
+                unavailable_content = True
+            elif request.method == "POST":
                 try:
                     posted_position = int(request.POST.get("position", ""))
                 except (TypeError, ValueError):
@@ -487,7 +529,6 @@ def exam_take(request, attempt_id):
                                 ("B", current.question.option_b),
                                 ("C", current.question.option_c),
                                 ("D", current.question.option_d),
-                                ("E", current.question.option_e),
                             )
                             if value.strip()
                         }
@@ -528,7 +569,6 @@ def exam_take(request, attempt_id):
                                 ("B", current.question.option_b),
                                 ("C", current.question.option_c),
                                 ("D", current.question.option_d),
-                                ("E", current.question.option_e),
                             )
                             if value.strip()
                         }
@@ -555,6 +595,12 @@ def exam_take(request, attempt_id):
                                 now,
                             )
 
+    if unavailable_content:
+        messages.info(
+            request,
+            "The current question or subject is no longer available. Choose an active subject to continue.",
+        )
+        return redirect("q_quix:exam_selection")
     if expired:
         return _render_timeout(request, attempt, current)
     if redirect_to_result:
@@ -609,19 +655,13 @@ def exam_result(request, attempt_id):
             is_in_progress = True
     suggested_subjects = []
     if not is_in_progress:
-        available_subject_ids = Question.objects.filter(
-            is_active=True,
-        ).exclude(
+        available_subject_ids = available_exam_questions().exclude(
             pk__in=resolved_question_ids(request.user),
         ).values("subject_id")
         suggested_subjects = list(
-            Subject.objects.filter(
-                is_active=True,
-                category__is_active=True,
-                pk__in=available_subject_ids,
-            )
+            available_exam_subjects()
+            .filter(pk__in=available_subject_ids)
             .exclude(pk=attempt.subject_id)
-            .select_related("category")
             .order_by("category__name", "name")
         )
     profile = QQuixProfile.objects.filter(user=request.user).first()
@@ -763,7 +803,6 @@ def question_history(request):
                 ("B", question.option_b),
                 ("C", question.option_c),
                 ("D", question.option_d),
-                ("E", question.option_e),
             )
             if text.strip()
         ]

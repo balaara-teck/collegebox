@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
+from .exam_catalogue import available_exam_questions
 from .models import AttemptQuestion, ExamAttempt
 from .rankings import (
     calculate_attempt_score,
@@ -50,7 +51,7 @@ def create_attempt(user, subject):
             raise ExistingActiveAttempt(active_attempt)
 
         questions = list(
-            subject.questions.filter(is_active=True)
+            available_exam_questions(subject)
             .exclude(pk__in=resolved_question_ids(user))
             .values_list("pk", "time_limit_seconds")
         )
@@ -114,7 +115,7 @@ def switch_attempt_subject(attempt, subject):
             position__lt=next_position,
         ).values_list("question_id", flat=True)
         questions = list(
-            subject.questions.filter(is_active=True)
+            available_exam_questions(subject)
             .exclude(
                 pk__in=resolved_question_ids(locked_attempt.user_id)
             )

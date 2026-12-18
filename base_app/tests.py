@@ -8,9 +8,82 @@ from django.core import mail
 from django.test import TestCase
 from django.test import override_settings
 from django.urls import reverse
+from allauth.account.models import EmailAddress
 import pymupdf
 
 from .models import ActionResearchModel, LessonPlanModel, PurchaseModel
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class AccountRegistrationAndLoginTests(TestCase):
+    def test_signup_sends_verification_email_and_does_not_authenticate_user(self):
+        response = self.client.post(
+            reverse("account_signup"),
+            {
+                "username": "newlearner",
+                "email": "newlearner@example.com",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("newlearner@example.com", mail.outbox[0].to)
+        self.assertEqual(mail.outbox[0].subject, "Please Confirm Your Email Address")
+        self.assertEqual(len(mail.outbox[0].alternatives), 1)
+        html_body, content_type = mail.outbox[0].alternatives[0]
+        self.assertEqual(content_type, "text/html")
+        self.assertIn("Verify my email", html_body)
+        user = get_user_model().objects.get(username="newlearner")
+        address = EmailAddress.objects.get(user=user, email=user.email)
+        self.assertFalse(address.verified)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        self.client.post(
+            reverse("account_login"),
+            {"login": user.username, "password": "StrongPassword123!"},
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_verification_pages_use_collegebox_templates(self):
+        verification_sent = self.client.get(
+            reverse("account_email_verification_sent")
+        )
+        self.assertEqual(verification_sent.status_code, 200)
+        self.assertContains(verification_sent, "Check your email")
+
+        invalid_confirmation = self.client.get(
+            reverse("account_confirm_email", args=["invalid-key"])
+        )
+        self.assertEqual(invalid_confirmation.status_code, 200)
+        self.assertContains(invalid_confirmation, "invalid or has expired")
+
+    def test_verified_user_can_login_with_email_or_username(self):
+        user = get_user_model().objects.create_user(
+            username="existinglearner",
+            email="existinglearner@example.com",
+            password="StrongPassword123!",
+        )
+        EmailAddress.objects.create(
+            user=user,
+            email=user.email,
+            primary=True,
+            verified=True,
+        )
+
+        for identifier in (user.email, user.username):
+            with self.subTest(identifier=identifier):
+                response = self.client.post(
+                    reverse("account_login"),
+                    {"login": identifier, "password": "StrongPassword123!"},
+                )
+
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(
+                    self.client.session["_auth_user_id"], str(user.pk)
+                )
+                self.client.logout()
 
 
 class SearchScopeTests(TestCase):

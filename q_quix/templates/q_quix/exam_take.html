@@ -69,9 +69,6 @@
                 <legend class="mb-2 text-base font-semibold leading-6 sm:text-lg">
                     Question {{ question_number }}: {{ question.text|linebreaksbr }}
                 </legend>
-                {% if question.image %}
-                    <img src="{{ question.image.url }}" alt="Question illustration" class="mb-3 max-h-24 rounded-lg border border-slate-200 object-contain">
-                {% endif %}
                 <div class="grid gap-2 sm:grid-cols-2">
                     {% for option, text in options %}
                         <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-sm hover:border-indigo-400">

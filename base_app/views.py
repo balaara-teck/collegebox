@@ -77,7 +77,6 @@ def my_store(request):
         }
     )
 
-
 def _dashboard_file_page(request, queryset, filter_definitions, ordering):
     search_query = request.GET.get("q", "").strip()
     if search_query:
@@ -101,7 +100,6 @@ def _dashboard_file_page(request, queryset, filter_definitions, ordering):
         "selected_filters": selected_filters,
         "pagination_query": query_parameters.urlencode(),
     }
-
 
 @staff_member_required
 def dashboard(request):
@@ -131,7 +129,6 @@ def dashboard(request):
 
     return render(request, 'dashboard/research_lesson_dashboard.html', context)
 
-
 @staff_member_required
 def action_research_dashboard_overview(request):
     total_research = ActionResearchModel.objects.count()
@@ -157,7 +154,6 @@ def action_research_dashboard_overview(request):
         "active_page": "action_research_dashboard_overview",
     }
     return render(request, "dashboard/research_lesson_dashboard.html", context)
-
 
 @staff_member_required
 def lesson_plan_dashboard(request):
@@ -192,7 +188,6 @@ def lesson_plan_dashboard(request):
     }
     return render(request, "dashboard/research_lesson_dashboard.html", context)
 
-
 @staff_member_required
 def lesson_plan_dashboard_overview(request):
     total_lesson_plans = LessonPlanModel.objects.count()
@@ -219,7 +214,6 @@ def lesson_plan_dashboard_overview(request):
     }
     return render(request, "dashboard/research_lesson_dashboard.html", context)
 
-
 @staff_member_required
 def upload_action_research(request):
     form = ActionResearchUploadForm()
@@ -244,7 +238,6 @@ def upload_action_research(request):
             "active_page": "upload_action_research",
         },
     )
-
 
 @staff_member_required
 def edit_action_research(request, pk):
@@ -276,7 +269,6 @@ def edit_action_research(request, pk):
         },
     )
 
-
 @staff_member_required
 def upload_lesson_plan(request):
     form = LessonPlanUploadForm()
@@ -305,7 +297,6 @@ def upload_lesson_plan(request):
             "active_page": "upload_lesson_plan",
         },
     )
-
 
 @staff_member_required
 def edit_lesson_plan(request, pk):
@@ -336,7 +327,6 @@ def edit_lesson_plan(request, pk):
             "active_page": "edit_lesson_plan",
         },
     )
-
 
 def home(request):
      return render(request, "pages/index.html")
@@ -376,7 +366,6 @@ def search_model_fields(model, query):
                 search_filter |= Q(**{field.name: boolean_query})
 
     return model.objects.annotate(**annotations).filter(search_filter)
-
 
 def search_files(request, category=""):
     query = category or request.POST.get('q', '').strip()
@@ -1184,6 +1173,7 @@ def all_action_research(request):
         "show_topics": choice == "topics",
         "trending_topics": trending_topics
     })
+
 def all_lesson_plan(request):
     lesson_plans = LessonPlanModel.objects.all().order_by('-created_at')
 

@@ -80,7 +80,7 @@
               rel="stylesheet" />
   </head>
 
-  <body class="bg-white dark:bg-gray-600 min-h-screen transition-colors duration-2 flex">
+  <body class="bg-white dark:bg-gray-600 min-h-screen transition-colors duration-2 flex {% block body_class %}{% endblock %}">
   
     <!-- general whatsapp chat button -->
     <button onclick="ChatOnWhatsApp()" class="floating-btn">

@@ -1,0 +1,18 @@
+Hello {{ user.get_username }},
+
+Thanks for creating a CollegeBox account. Confirm your email address to finish signing up.
+
+{% if code %}
+Enter this verification code in the browser window where you started signing up:
+
+{{ code }}
+{% else %}
+Verify your email by opening this link:
+
+{{ activate_url }}
+{% endif %}
+
+If you didn't create a CollegeBox account, you can ignore this message.
+
+Best regards,
+The CollegeBox Team

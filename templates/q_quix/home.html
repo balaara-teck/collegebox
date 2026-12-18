@@ -34,6 +34,8 @@
         {% endif %}
     </div>
 
+    {% include "q_quix/exam_rules.html" %}
+
     {% if messages %}
         <div class="mt-4 space-y-2 sm:mt-6" aria-live="polite">
             {% for message in messages %}
@@ -45,24 +47,34 @@
     {% endif %}
 
     {% if active_attempt %}
-        <div class="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100 sm:mt-7 sm:p-4">
-            <p class="text-sm font-semibold sm:text-base">You have an exam in progress for {{ active_attempt.subject.name }}.</p>
-            <p class="mt-1 text-xs sm:text-sm">
-                You are on question {{ active_question_number }}.
-                Choose the same subject to resume it, or choose another subject to continue your active exam.
-            </p>
-            <div class="mt-3 flex flex-wrap gap-2 sm:gap-3">
-                <a href="{% url 'q_quix:exam_take' active_attempt.pk %}" class="inline-flex rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:py-2">
-                    Resume exam
-                </a>
-                <a href="{% url 'q_quix:exam_selection' %}" class="inline-flex rounded-lg border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50 sm:px-4 sm:py-2">
-                    Choose another subject
-                </a>
-                <a href="{% url 'q_quix:exam_result' active_attempt.pk %}" class="inline-flex rounded-lg border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50 sm:px-4 sm:py-2">
-                    View progress and results
+        {% if active_attempt_content_available %}
+            <div class="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100 sm:mt-7 sm:p-4">
+                <p class="text-sm font-semibold sm:text-base">You have an exam in progress for {{ active_attempt.subject.name }}.</p>
+                <p class="mt-1 text-xs sm:text-sm">
+                    You are on question {{ active_question_number }}.
+                    Choose the same subject to resume it, or choose another subject to continue your active exam.
+                </p>
+                <div class="mt-3 flex flex-wrap gap-2 sm:gap-3">
+                    <a href="{% url 'q_quix:exam_take' active_attempt.pk %}" class="inline-flex rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:py-2">
+                        Resume exam
+                    </a>
+                    <a href="{% url 'q_quix:exam_selection' %}" class="inline-flex rounded-lg border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50 sm:px-4 sm:py-2">
+                        Choose another subject
+                    </a>
+                    <a href="{% url 'q_quix:exam_result' active_attempt.pk %}" class="inline-flex rounded-lg border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50 sm:px-4 sm:py-2">
+                        View progress and results
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100 sm:mt-7 sm:p-4">
+                <p class="text-sm font-semibold">A question or subject in your saved exam is no longer available.</p>
+                <p class="mt-1 text-xs sm:text-sm">Choose an active subject to continue your saved exam.</p>
+                <a href="{% url 'q_quix:exam_selection' %}" class="mt-3 inline-flex rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:py-2">
+                    Choose an active subject
                 </a>
             </div>
-        </div>
+        {% endif %}
     {% elif result_attempt %}
         <div class="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100 sm:mt-7 sm:p-4">
             <p class="text-sm font-semibold sm:text-base">Your latest Q-Quix exam: {{ result_attempt.subject.category.name }} · {{ result_attempt.subject.name }}.</p>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verify your CollegeBox email</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f4f6;padding:24px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+                    <tr>
+                        <td align="center" style="background-color:#2563eb;padding:28px 20px;">
+                            <h1 style="margin:0;color:#ffffff;font-size:26px;line-height:1.3;">CollegeBox</h1>
+                            <p style="margin:8px 0 0;color:#dbeafe;font-size:12px;letter-spacing:1px;">EDUCATION RESOURCES MADE EASIER</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:32px 24px;">
+                            <h2 style="margin:0 0 16px;text-align:center;color:#111827;font-size:23px;line-height:1.35;">Verify your email address</h2>
+                            <p style="margin:0 0 16px;color:#4b5563;font-size:15px;line-height:1.7;">Hello {{ user.get_username }},</p>
+                            <p style="margin:0 0 24px;color:#4b5563;font-size:15px;line-height:1.7;">Thanks for creating a CollegeBox account. Confirm your email address to finish signing up.</p>
+                            {% if code %}
+                                <p style="margin:0 0 12px;color:#4b5563;font-size:15px;line-height:1.7;">Enter this verification code in the browser window where you started signing up:</p>
+                                <p style="margin:0 0 24px;text-align:center;color:#1d4ed8;font-size:28px;font-weight:bold;letter-spacing:5px;">{{ code }}</p>
+                            {% else %}
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td align="center" style="padding:0 0 24px;">
+                                            <a href="{{ activate_url }}" style="display:inline-block;border-radius:9px;background-color:#2563eb;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;">Verify my email</a>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <p style="margin:0 0 8px;color:#6b7280;font-size:13px;line-height:1.6;">If the button doesn't work, copy and paste this link into your browser:</p>
+                                <p style="margin:0 0 24px;word-break:break-all;font-size:12px;line-height:1.6;"><a href="{{ activate_url }}" style="color:#2563eb;">{{ activate_url }}</a></p>
+                            {% endif %}
+                            <div style="border-left:4px solid #2563eb;background-color:#eff6ff;padding:14px;">
+                                <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.6;">If you didn't create a CollegeBox account, you can ignore this message.</p>
+                            </div>
+                            <p style="margin:24px 0 0;color:#4b5563;font-size:14px;line-height:1.7;">Best regards,<br><strong>The CollegeBox Team</strong></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td align="center" style="border-top:1px solid #e5e7eb;background-color:#f9fafb;padding:18px;">
+                            <p style="margin:0;color:#6b7280;font-size:12px;">&copy; {% now "Y" %} {{ current_site.name }}. All rights reserved.</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

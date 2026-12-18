@@ -1,10 +1,15 @@
 import uuid
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import (
+    MaxValueValidator,
+    MinValueValidator,
+    URLValidator,
+)
 
 
 OPTION_CHOICES = (
@@ -12,8 +17,9 @@ OPTION_CHOICES = (
     ("B", "B"),
     ("C", "C"),
     ("D", "D"),
-    ("E", "E"),
 )
+
+LEARNING_URL_VALIDATOR = URLValidator()
 
 
 class ExamCategory(models.Model):
@@ -88,21 +94,18 @@ class Question(models.Model):
         related_name="questions",
     )
     text = models.TextField()
-    image = models.ImageField(
-        upload_to="q_quix/questions/",
-        blank=True,
-    )
+    learning_url = models.URLField(blank=True, default="")
     option_a = models.TextField()
     option_b = models.TextField()
     option_c = models.TextField()
     option_d = models.TextField()
-    option_e = models.TextField(blank=True)
     correct_option = models.CharField(
         max_length=1,
         choices=OPTION_CHOICES,
+        blank=True,
     )
     time_limit_seconds = models.PositiveSmallIntegerField(
-        default=30,
+        default=60,
         validators=(MinValueValidator(1), MaxValueValidator(3600)),
     )
     explanation = models.TextField(blank=True)
@@ -128,10 +131,33 @@ class Question(models.Model):
 
     def clean(self):
         super().clean()
-        if self.correct_option == "E" and not self.option_e.strip():
+        if self.is_active and not self.correct_option:
             raise ValidationError(
-                {"option_e": "Option E is required when it is the correct answer."}
+                {"correct_option": "Select a correct answer before publishing."}
             )
+
+    @property
+    def learning_resource_url(self):
+        if self.learning_url:
+            try:
+                LEARNING_URL_VALIDATOR(self.learning_url)
+            except ValidationError:
+                pass
+            else:
+                return self.learning_url
+
+        question_text = " ".join(self.text.split())
+        if not question_text:
+            return ""
+
+        search_terms = (
+            question_text,
+            self.subject.name,
+            self.subject.category.name,
+            "concept explanation educational resource",
+        )
+        query = " ".join(term.strip() for term in search_terms if term.strip())
+        return f"https://www.google.com/search?{urlencode({'q': query})}"
 
     def __str__(self):
         return self.text[:100]
@@ -210,7 +236,7 @@ class AttemptQuestion(models.Model):
         related_name="attempt_questions",
     )
     position = models.PositiveSmallIntegerField()
-    time_limit_seconds = models.PositiveSmallIntegerField(default=30)
+    time_limit_seconds = models.PositiveSmallIntegerField(default=60)
     question_started_at = models.DateTimeField(null=True, blank=True)
     question_expires_at = models.DateTimeField(null=True, blank=True)
     question_paused_at = models.DateTimeField(null=True, blank=True)
@@ -246,13 +272,6 @@ class AttemptQuestion(models.Model):
                 name="q_quix_attempt_position_uniq",
             ),
         ]
-
-    def clean(self):
-        super().clean()
-        if self.selected_option == "E" and not self.question.option_e.strip():
-            raise ValidationError(
-                {"selected_option": "This question does not have option E."}
-            )
 
     def __str__(self):
         return f"{self.attempt_id}: question {self.position}"

@@ -1,5 +1,9 @@
 from django import forms
 
+from .exam_catalogue import (
+    available_exam_categories,
+    available_exam_subjects,
+)
 from .models import ExamCategory, QQuixProfile, Question, Subject
 
 
@@ -82,12 +86,11 @@ class QuestionForm(StaffModelForm):
         fields = (
             "subject",
             "text",
-            "image",
+            "learning_url",
             "option_a",
             "option_b",
             "option_c",
             "option_d",
-            "option_e",
             "correct_option",
             "time_limit_seconds",
             "explanation",
@@ -99,18 +102,22 @@ class QuestionForm(StaffModelForm):
             "option_b": forms.Textarea(attrs={"rows": 2}),
             "option_c": forms.Textarea(attrs={"rows": 2}),
             "option_d": forms.Textarea(attrs={"rows": 2}),
-            "option_e": forms.Textarea(attrs={"rows": 2}),
             "explanation": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
-            "option_e": "Optional. Leave blank for four-option questions.",
+            "learning_url": (
+                "Optional educational website link shown when users review "
+                "this question."
+            ),
             "time_limit_seconds": (
-                "Seconds allowed to answer this question; defaults to 30."
+                "Seconds allowed to answer this question; defaults to 60 "
+                "(1 minute)."
             ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["correct_option"].required = True
         self.fields["subject"].queryset = Subject.objects.select_related(
             "category"
         )
@@ -146,15 +153,12 @@ class QQuixProfileForm(forms.ModelForm):
 
 class ExamSelectionForm(forms.Form):
     category = forms.ModelChoiceField(
-        queryset=ExamCategory.objects.filter(is_active=True),
+        queryset=available_exam_categories(),
         empty_label="Choose an examination category",
         label="Category",
     )
     subject = forms.ModelChoiceField(
-        queryset=Subject.objects.filter(
-            is_active=True,
-            category__is_active=True,
-        ).select_related("category"),
+        queryset=available_exam_subjects(),
         empty_label="Choose a subject",
         label="Subject",
     )
@@ -165,11 +169,9 @@ class ExamSelectionForm(forms.Form):
             self.data.get("category") or self.initial.get("category")
         )
         if category_id:
-            self.fields["subject"].queryset = Subject.objects.filter(
-                category_id=category_id,
-                is_active=True,
-                category__is_active=True,
-            ).select_related("category")
+            self.fields["subject"].queryset = available_exam_subjects(
+                category_id
+            )
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "mt-1 block w-full rounded-lg border border-gray-300 "

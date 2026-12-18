@@ -17,10 +17,18 @@
         </p>
     </header>
 
+    {% include "q_quix/exam_rules.html" %}
+
     {% if active_attempt %}
-        <p class="mt-5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100">
-            You have an exam in progress for {{ active_attempt.subject.name }}. Choosing another subject continues that exam.
-        </p>
+        {% if active_attempt_content_available %}
+            <p class="mt-5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100">
+                You have an exam in progress for {{ active_attempt.subject.name }}. Choosing another subject continues that exam.
+            </p>
+        {% else %}
+            <p class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100">
+                A question or subject in your saved exam is no longer available. Choose an active subject to continue.
+            </p>
+        {% endif %}
     {% endif %}
 
     {% if messages %}
@@ -67,7 +75,7 @@
             </button>
         {% else %}
             <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                There are no active categories yet. Q-Quix staff will add categories and subjects here.
+                No active categories with published questions are available right now.
             </p>
         {% endif %}
     </form>

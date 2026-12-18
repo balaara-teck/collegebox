@@ -1,0 +1,57 @@
+{% extends "pages/home.html" %}
+{% load account %}
+
+{% block title %}CollegeBox | Confirm Email{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="mx-auto flex w-full flex-1 items-center justify-center py-4 sm:py-10">
+    <section class="w-full max-w-xl rounded-3xl border border-gray-200 bg-white px-5 py-7 text-center shadow-xl dark:border-gray-700 dark:bg-gray-800 sm:px-10 sm:py-10">
+        <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300">
+            <i class="fas fa-envelope-circle-check text-2xl" aria-hidden="true"></i>
+        </div>
+
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+            Confirm your email address
+        </h1>
+
+        {% if confirmation %}
+            {% user_display confirmation.email_address.user as user_display %}
+            {% if can_confirm %}
+                <p class="mx-auto mt-4 max-w-md text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    Confirm that <strong>{{ confirmation.email_address.email }}</strong> is the email address for <strong>{{ user_display }}</strong>.
+                </p>
+
+                {% url 'account_confirm_email' confirmation.key as action_url %}
+                <form method="post" action="{{ action_url }}" class="mt-6">
+                    {% csrf_token %}
+                    {% if redirect_field_value %}
+                        <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+                    {% endif %}
+                    <button type="submit" class="w-full rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Confirm email address
+                    </button>
+                </form>
+            {% else %}
+                <p class="mt-4 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    This email address cannot be confirmed for this account because it is already confirmed by another account.
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="mt-4 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                This confirmation link is invalid or has expired. Request a new confirmation email and try again.
+            </p>
+            <a href="{% url 'account_email' %}" class="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                Request a new confirmation email
+            </a>
+        {% endif %}
+
+        <p class="mt-6 text-sm text-gray-500 dark:text-gray-400">
+            <a href="{% url 'account_login' %}" class="font-medium text-blue-600 hover:underline dark:text-blue-400">Back to sign in</a>
+        </p>
+        <p class="mt-6 text-xs text-gray-500 dark:text-gray-400">
+            &copy; {% now "Y" %} CollegeBox. All rights reserved.
+        </p>
+    </section>
+</div>
+{% endblock %}
