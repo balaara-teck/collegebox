@@ -109,7 +109,6 @@ class Question(models.Model):
         default=60,
         validators=(MinValueValidator(1), MaxValueValidator(3600)),
     )
-    explanation = models.TextField(blank=True)
     is_active = models.BooleanField(default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -237,6 +236,12 @@ class AttemptQuestion(models.Model):
         related_name="attempt_questions",
     )
     position = models.PositiveSmallIntegerField()
+    option_order = models.CharField(
+        max_length=4,
+        blank=True,
+        default="",
+        help_text="Original option letters in the order shown for this attempt.",
+    )
     time_limit_seconds = models.PositiveSmallIntegerField(default=60)
     question_started_at = models.DateTimeField(null=True, blank=True)
     question_expires_at = models.DateTimeField(null=True, blank=True)

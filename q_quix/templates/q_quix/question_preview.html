@@ -27,9 +27,6 @@
         </ol>
         <div class="mt-6 rounded-xl bg-emerald-50 p-4 text-emerald-950">
             <strong>Correct answer: {{ question.correct_option }}</strong>
-            {% if question.explanation %}
-                <p class="mt-2">{{ question.explanation|linebreaksbr }}</p>
-            {% endif %}
         </div>
         <a href="{% url 'q_quix:staff_resource_update' 'questions' question.pk %}" class="mt-6 inline-flex rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">
             Edit question

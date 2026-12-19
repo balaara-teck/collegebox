@@ -8,10 +8,9 @@
     <h1 class="mt-2 text-2xl font-bold">Question {{ question_number }} · The answer is shown below</h1>
     <p class="mt-4 leading-7 text-slate-700">{{ question.text|linebreaksbr }}</p>
     <div class="mt-5 rounded-xl bg-emerald-50 p-4 text-emerald-950">
-        <p class="font-semibold">Correct answer: {{ question.correct_option }}</p>
-        {% if question.explanation %}
-            <p class="mt-2 text-sm leading-6">{{ question.explanation|linebreaksbr }}</p>
-        {% endif %}
+        <p class="font-semibold">
+            Correct answer: {{ correct_option_display.letter }}. {{ correct_option_display.text|linebreaksbr }}
+        </p>
     </div>
     <div class="mt-5 rounded-xl bg-slate-50 p-4 text-sm">
         <p class="font-semibold text-slate-700">Since joining Q-Quix</p>

@@ -17,6 +17,9 @@ from .rankings import (
 from .models import QQuixProfile
 
 
+_OPTION_LETTERS = ("A", "B", "C", "D")
+
+
 class NoQuestionsAvailable(Exception):
     pass
 
@@ -38,6 +41,45 @@ def resolved_question_ids(user):
     ).values_list("question_id", flat=True)
 
 
+def _option_texts(question):
+    return {
+        letter: text
+        for letter, text in (
+            ("A", question.option_a),
+            ("B", question.option_b),
+            ("C", question.option_c),
+            ("D", question.option_d),
+        )
+        if text.strip()
+    }
+
+
+def _shuffled_option_order(question):
+    option_letters = list(_option_texts(question))
+    random.SystemRandom().shuffle(option_letters)
+    return "".join(option_letters)
+
+
+def display_option_rows(attempt_question):
+    option_texts = _option_texts(attempt_question.question)
+    order = attempt_question.option_order
+    if (
+        len(order) != len(option_texts)
+        or len(set(order)) != len(order)
+        or set(order) != set(option_texts)
+    ):
+        order = "".join(option_texts)
+
+    return [
+        {
+            "letter": _OPTION_LETTERS[position],
+            "key": original_letter,
+            "text": option_texts[original_letter],
+        }
+        for position, original_letter in enumerate(order)
+    ]
+
+
 def create_attempt(user, subject):
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)
@@ -53,7 +95,14 @@ def create_attempt(user, subject):
         questions = list(
             available_exam_questions(subject)
             .exclude(pk__in=resolved_question_ids(user))
-            .values_list("pk", "time_limit_seconds")
+            .only(
+                "pk",
+                "time_limit_seconds",
+                "option_a",
+                "option_b",
+                "option_c",
+                "option_d",
+            )
         )
         if not questions:
             raise NoQuestionsAvailable
@@ -69,11 +118,12 @@ def create_attempt(user, subject):
         attempt_questions = [
             AttemptQuestion(
                 attempt=attempt,
-                question_id=question_id,
+                question=question,
                 position=position,
-                time_limit_seconds=time_limit,
+                option_order=_shuffled_option_order(question),
+                time_limit_seconds=question.time_limit_seconds,
             )
-            for position, (question_id, time_limit) in enumerate(
+            for position, question in enumerate(
                 questions,
                 start=1,
             )
@@ -120,7 +170,14 @@ def switch_attempt_subject(attempt, subject):
                 pk__in=resolved_question_ids(locked_attempt.user_id)
             )
             .exclude(pk__in=used_question_ids)
-            .values_list("pk", "time_limit_seconds")
+            .only(
+                "pk",
+                "time_limit_seconds",
+                "option_a",
+                "option_b",
+                "option_c",
+                "option_d",
+            )
         )
         if not questions:
             raise NoQuestionsAvailable
@@ -135,11 +192,12 @@ def switch_attempt_subject(attempt, subject):
         attempt_questions = [
             AttemptQuestion(
                 attempt=locked_attempt,
-                question_id=question_id,
+                question=question,
                 position=position,
-                time_limit_seconds=time_limit,
+                option_order=_shuffled_option_order(question),
+                time_limit_seconds=question.time_limit_seconds,
             )
-            for position, (question_id, time_limit) in enumerate(
+            for position, question in enumerate(
                 questions,
                 start=next_position,
             )

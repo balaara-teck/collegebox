@@ -22,6 +22,7 @@ from django.views.decorators.http import require_POST
 from .exam_engine import (
     ExistingActiveAttempt,
     NoQuestionsAvailable,
+    display_option_rows,
     finalize_attempt,
     leaderboard_positions,
     mark_question_timed_out,
@@ -595,6 +596,12 @@ def _advance_attempt(locked_attempt, now):
 
 
 def _render_timeout(request, attempt, current):
+    options = display_option_rows(current)
+    correct_option_display = next(
+        option
+        for option in options
+        if option["key"] == current.question.correct_option
+    )
     return render(
         request,
         "q_quix/timeout_reveal.html",
@@ -602,6 +609,7 @@ def _render_timeout(request, attempt, current):
             "attempt": attempt,
             "current": current,
             "question": current.question,
+            "correct_option_display": correct_option_display,
             "question_number": _global_question_number(
                 attempt,
                 current.position,
@@ -628,16 +636,7 @@ def _render_exam_question(request, attempt, current):
             ).total_seconds()
         ),
     )
-    options = [
-        (option, value)
-        for option, value in (
-            ("A", current.question.option_a),
-            ("B", current.question.option_b),
-            ("C", current.question.option_c),
-            ("D", current.question.option_d),
-        )
-        if value.strip()
-    ]
+    options = display_option_rows(current)
     return render(
         request,
         "q_quix/exam_take.html",
@@ -1069,18 +1068,11 @@ def question_history(request):
         question = item.question
         item.option_rows = [
             {
-                "letter": letter,
-                "text": text,
-                "is_correct": letter == question.correct_option,
-                "is_selected": letter == item.selected_option,
+                **option,
+                "is_correct": option["key"] == question.correct_option,
+                "is_selected": option["key"] == item.selected_option,
             }
-            for letter, text in (
-                ("A", question.option_a),
-                ("B", question.option_b),
-                ("C", question.option_c),
-                ("D", question.option_d),
-            )
-            if text.strip()
+            for option in display_option_rows(item)
         ]
 
     if request.GET.get("partial") == "1":

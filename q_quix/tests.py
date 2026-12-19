@@ -229,6 +229,23 @@ class QQuixCatalogueTests(TestCase):
             is_active=is_active,
         )
 
+    def test_bece_social_studies_has_twenty_active_questions(self):
+        subject = Subject.objects.get(
+            category__slug="bece",
+            slug="social-studies",
+        )
+        questions = list(subject.questions.all())
+
+        self.assertTrue(subject.is_active)
+        self.assertEqual(len(questions), 20)
+        self.assertTrue(all(question.is_active for question in questions))
+        self.assertTrue(
+            all(
+                question.correct_option in ("A", "B", "C", "D")
+                for question in questions
+            )
+        )
+
     def test_questions_require_subject_and_default_to_one_minute(self):
         form = QuestionForm()
         self.assertEqual(form.fields["time_limit_seconds"].initial, 60)
@@ -242,6 +259,12 @@ class QQuixCatalogueTests(TestCase):
         )
         self.assertNotIn("image", form.fields)
         self.assertNotIn("option_e", form.fields)
+        self.assertNotIn("explanation", form.fields)
+        self.assertIn("learning_url", form.fields)
+        self.assertNotIn(
+            "explanation",
+            {field.name for field in Question._meta.get_fields()},
+        )
         self.assertEqual(
             [
                 choice[0]
@@ -961,12 +984,69 @@ class QQuixExamFlowTests(TestCase):
         self.assertContains(exam_page, "Save &amp; exit")
         self.assertContains(exam_page, "Skip")
         self.assertContains(exam_page, "Submit answer")
+        self.assertContains(exam_page, "dark:bg-slate-900/95")
+        self.assertContains(exam_page, "dark:text-indigo-200")
+        self.assertContains(exam_page, "dark:text-amber-200")
         self.assertEqual(exam_page.context["lifetime_stats"]["seen_count"], 1)
         self.assertEqual(exam_page.context["lifetime_stats"]["missed_count"], 0)
         self.assertEqual(
             exam_page.context["lifetime_stats"]["total_points"],
             Decimal("0.00"),
         )
+
+    def test_attempt_options_are_shuffled_and_saved_with_the_question(self):
+        question = self.add_questions(1)[0]
+        question.option_a = "Option A"
+        question.option_b = "Option B"
+        question.option_c = "Option C"
+        question.option_d = "Option D"
+        question.correct_option = "D"
+        question.save(
+            update_fields=(
+                "option_a",
+                "option_b",
+                "option_c",
+                "option_d",
+                "correct_option",
+                "updated_at",
+            )
+        )
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        current = AttemptQuestion.objects.get(attempt=attempt, position=1)
+
+        self.assertEqual(len(current.option_order), 4)
+        self.assertEqual(set(current.option_order), set("ABCD"))
+
+        current.option_order = "DCBA"
+        current.save(update_fields=("option_order",))
+        take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
+        exam_page = self.client.get(take_url)
+        expected_options = [
+            {"letter": "A", "key": "D", "text": "Option D"},
+            {"letter": "B", "key": "C", "text": "Option C"},
+            {"letter": "C", "key": "B", "text": "Option B"},
+            {"letter": "D", "key": "A", "text": "Option A"},
+        ]
+
+        self.assertEqual(exam_page.context["options"], expected_options)
+        self.assertContains(exam_page, 'value="D"')
+        self.assertEqual(
+            self.client.get(take_url).context["options"],
+            expected_options,
+        )
+
+        self.client.post(
+            take_url,
+            {
+                "position": "1",
+                "selected_option": "D",
+                "action": "answer",
+            },
+        )
+        current.refresh_from_db()
+        self.assertEqual(current.selected_option, "D")
+        self.assertTrue(current.is_correct)
 
     def test_unpublished_question_in_saved_exam_is_hidden_and_replaced(self):
         self.add_questions(2)
@@ -1008,6 +1088,29 @@ class QQuixExamFlowTests(TestCase):
         self.assertNotEqual(replacement.question.text, unpublished_text)
         exam_page = self.client.get(take_url)
         self.assertContains(exam_page, replacement.question.text)
+
+    def test_switching_subject_assigns_option_orders_to_new_questions(self):
+        self.add_questions(1)
+        other_subject = Subject.objects.create(
+            category=self.category,
+            name="Science",
+            slug="science",
+        )
+        self.add_questions(2, subject=other_subject)
+        self.start_exam()
+
+        response = self.start_exam(subject=other_subject)
+        attempt = ExamAttempt.objects.get(user=self.user)
+        switched_questions = AttemptQuestion.objects.filter(
+            attempt=attempt,
+            question__subject=other_subject,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(switched_questions.count(), 2)
+        for answer in switched_questions:
+            self.assertEqual(len(answer.option_order), 4)
+            self.assertEqual(set(answer.option_order), set("ABCD"))
 
     def test_freezing_exam_pauses_timer_and_hides_question_until_unfrozen(self):
         self.add_questions(2)
@@ -1613,17 +1716,19 @@ class QQuixExamFlowTests(TestCase):
             position=attempt.current_position,
         )
         current.question_expires_at = timezone.now()
-        current.save(update_fields=("question_expires_at",))
+        current.option_order = "DCBA"
+        current.save(update_fields=("question_expires_at", "option_order"))
         take_url = reverse("q_quix:exam_take", kwargs={"attempt_id": attempt.pk})
 
         timeout_page = self.client.get(take_url)
 
         self.assertEqual(timeout_page.status_code, 200)
         self.assertContains(timeout_page, "Time is up")
-        self.assertContains(
-            timeout_page,
-            f"Correct answer: {current.question.correct_option}",
+        self.assertEqual(
+            timeout_page.context["correct_option_display"],
+            {"letter": "D", "key": "A", "text": "Correct"},
         )
+        self.assertContains(timeout_page, "Correct answer: D. Correct")
         current.refresh_from_db()
         self.assertEqual(current.status, AttemptQuestion.Status.TIMED_OUT)
 
@@ -2614,6 +2719,53 @@ class QQuixQuestionHistoryTests(TestCase):
         self.assertEqual(len(response.context["question_items"]), 1)
         self.assertEqual(item.selected_option, "B")
         self.assertFalse(item.is_correct)
+
+    def test_history_displays_the_saved_option_order_for_that_attempt(self):
+        question = Question.objects.create(
+            subject=self.subject,
+            text="A question with shuffled choices",
+            option_a="Original A",
+            option_b="Original B",
+            option_c="Original C",
+            option_d="Original D",
+            correct_option="B",
+            is_active=True,
+        )
+        attempt = ExamAttempt.objects.create(
+            user=self.user,
+            subject=self.subject,
+            status=ExamAttempt.Status.SUBMITTED,
+            total_questions=1,
+        )
+        AttemptQuestion.objects.create(
+            attempt=attempt,
+            question=question,
+            position=1,
+            option_order="DCBA",
+            status=AttemptQuestion.Status.ANSWERED,
+            selected_option="B",
+            is_correct=True,
+            question_started_at=timezone.now(),
+            answered_at=timezone.now(),
+        )
+
+        response = self.client.get(reverse("q_quix:question_history"))
+        item = response.context["question_items"][0]
+
+        self.assertEqual(
+            [
+                (option["letter"], option["text"])
+                for option in item.option_rows
+            ],
+            [
+                ("A", "Original D"),
+                ("B", "Original C"),
+                ("C", "Original B"),
+                ("D", "Original A"),
+            ],
+        )
+        self.assertTrue(item.option_rows[2]["is_correct"])
+        self.assertTrue(item.option_rows[2]["is_selected"])
 
     def test_learning_resource_uses_valid_url_or_safe_google_search(self):
         question = Question.objects.create(

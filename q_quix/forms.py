@@ -93,7 +93,6 @@ class QuestionForm(StaffModelForm):
             "option_d",
             "correct_option",
             "time_limit_seconds",
-            "explanation",
             "is_active",
         )
         widgets = {
@@ -102,7 +101,6 @@ class QuestionForm(StaffModelForm):
             "option_b": forms.Textarea(attrs={"rows": 2}),
             "option_c": forms.Textarea(attrs={"rows": 2}),
             "option_d": forms.Textarea(attrs={"rows": 2}),
-            "explanation": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
             "learning_url": (
