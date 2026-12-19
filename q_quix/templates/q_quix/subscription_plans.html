@@ -1,0 +1,156 @@
+{% extends "pages/home.html" %}
+
+{% block title %}Q-Quix Subscription | CollegeBox{% endblock %}
+
+{% block content %}
+<section class="mx-auto my-6 w-full max-w-5xl overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:my-10">
+    <div class="bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 px-5 py-8 text-white sm:px-10 sm:py-12">
+        <div class="grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+            <header>
+                <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold text-white">
+                    <i class="fas fa-graduation-cap" aria-hidden="true"></i>
+                    Q-Quix membership
+                </span>
+                {% if active_subscription %}
+                    <h1 class="mt-5 text-3xl font-bold leading-tight sm:text-4xl">
+                        Keep your learning momentum going.
+                    </h1>
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-white/90 sm:text-base">
+                        Your membership is active until {{ active_subscription.expires_at|date:"N j, Y" }}.
+                        Enjoy continued access to Q-Quix practice.
+                    </p>
+                {% else %}
+                    <h1 class="mt-5 text-3xl font-bold leading-tight sm:text-4xl">
+                        Keep practicing. Go beyond the free limit.
+                    </h1>
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-white/90 sm:text-base">
+                        Upgrade to keep working through the Q-Quix question bank, explore available subjects,
+                        and prepare at your own pace for as long as your plan is active.
+                    </p>
+                {% endif %}
+            </header>
+
+            <div class="rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-sm sm:p-6">
+                <p class="text-sm font-semibold text-white/90">Your free practice</p>
+                <p class="mt-2 text-3xl font-bold">
+                    {{ seen_question_count }}
+                    <span class="text-base font-medium text-white/90">questions explored</span>
+                </p>
+                <p class="mt-2 text-sm leading-6 text-white/90">
+                    Free access includes {{ subscription_settings.free_question_limit }} distinct questions.
+                    {% if not active_subscription %}
+                        A membership removes that limit while your plan is active.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-5 py-8 sm:px-10 sm:py-10">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
+                More room to learn, at your pace
+            </h2>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                Make the most of your Q-Quix practice with uninterrupted access.
+            </p>
+        </div>
+
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <article class="rounded-2xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900/40">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+                    <i class="fas fa-infinity" aria-hidden="true"></i>
+                </span>
+                <h3 class="mt-4 font-semibold text-gray-900 dark:text-white">Practice without the cutoff</h3>
+                <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    Keep answering questions after you have used your free question allowance.
+                </p>
+            </article>
+            <article class="rounded-2xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900/40">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+                    <i class="fas fa-book-open" aria-hidden="true"></i>
+                </span>
+                <h3 class="mt-4 font-semibold text-gray-900 dark:text-white">Explore available subjects</h3>
+                <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    Continue your exam preparation across the active Q-Quix subjects and question bank.
+                </p>
+            </article>
+            <article class="rounded-2xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900/40">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+                    <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                </span>
+                <h3 class="mt-4 font-semibold text-gray-900 dark:text-white">Choose the time that suits you</h3>
+                <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    Pick one month or a full year of access, and study on a schedule that works for you.
+                </p>
+            </article>
+        </div>
+
+        {% if active_subscription %}
+            <div class="mt-8 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-800 dark:bg-emerald-900/30 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm leading-6 text-emerald-900 dark:text-emerald-100">
+                    Your Q-Quix membership is active through
+                    <strong>{{ active_subscription.expires_at|date:"N j, Y" }}</strong>.
+                </p>
+                <a href="{% url 'q_quix:exam_selection' %}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800">
+                    Continue practicing
+                </a>
+            </div>
+        {% else %}
+            <div class="mt-8">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
+                        Choose your plan
+                    </h2>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                        Secure checkout in Ghana cedis (GHS), processed by Paystack.
+                    </p>
+                </div>
+
+                <div class="mt-5 grid items-stretch gap-4 md:grid-cols-2">
+                    <form method="post" action="{% url 'q_quix:subscription_start' %}" class="flex flex-col rounded-2xl border border-gray-200 p-5 dark:border-gray-700 sm:p-6">
+                        {% csrf_token %}
+                        <input type="hidden" name="plan" value="monthly">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Monthly access</h3>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">A flexible way to keep practicing.</p>
+                        </div>
+                        <p class="mt-5 text-3xl font-bold text-indigo-700 dark:text-indigo-300">
+                            GH₵{{ subscription_settings.monthly_price }}
+                            <span class="text-sm font-normal text-gray-500 dark:text-gray-400">/ month</span>
+                        </p>
+                        <button type="submit" class="mt-6 min-h-12 w-full rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                            Choose monthly plan
+                        </button>
+                    </form>
+
+                    <form method="post" action="{% url 'q_quix:subscription_start' %}" class="relative flex flex-col rounded-2xl border-2 border-indigo-600 bg-indigo-50/60 p-5 dark:border-indigo-400 dark:bg-indigo-900/20 sm:p-6">
+                        {% csrf_token %}
+                        <input type="hidden" name="plan" value="yearly">
+                        <span class="absolute right-4 top-4 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">
+                            12 months
+                        </span>
+                        <div class="pr-24">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Yearly access</h3>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">One plan for a full year of practice.</p>
+                        </div>
+                        <p class="mt-5 text-3xl font-bold text-indigo-700 dark:text-indigo-300">
+                            GH₵{{ subscription_settings.yearly_price }}
+                            <span class="text-sm font-normal text-gray-500 dark:text-gray-400">/ year</span>
+                        </p>
+                        <button type="submit" class="mt-6 min-h-12 w-full rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                            Choose yearly plan
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="mt-6 text-center">
+            <a href="{% url 'q_quix:exam_selection' %}" class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                Back to Q-Quix
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

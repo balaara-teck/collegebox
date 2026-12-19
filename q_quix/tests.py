@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
@@ -9,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils import timezone
@@ -32,6 +33,8 @@ from .models import (
     ExamAttempt,
     ExamCategory,
     QQuixProfile,
+    QQuixSubscription,
+    QQuixSubscriptionSettings,
     Question,
     Subject,
 )
@@ -63,6 +66,37 @@ class CollegeBoxAdminTests(TestCase):
             with self.subTest(route_name=route_name):
                 response = self.client.get(reverse(route_name))
                 self.assertEqual(response.status_code, 200)
+
+    def test_superuser_can_edit_q_quix_subscription_settings(self):
+        response = self.client.get(
+            reverse("admin:q_quix_qquixsubscriptionsettings_changelist"),
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        settings = QQuixSubscriptionSettings.get_solo()
+        self.assertEqual(settings.free_question_limit, 30)
+        self.assertEqual(settings.monthly_price, Decimal("31.00"))
+        self.assertEqual(settings.yearly_price, Decimal("310.00"))
+
+        response = self.client.post(
+            reverse(
+                "admin:q_quix_qquixsubscriptionsettings_change",
+                args=(settings.pk,),
+            ),
+            {
+                "free_question_limit": "40",
+                "monthly_price": "32.00",
+                "yearly_price": "320.00",
+                "_save": "Save",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        settings.refresh_from_db()
+        self.assertEqual(settings.free_question_limit, 40)
+        self.assertEqual(settings.monthly_price, Decimal("32.00"))
+        self.assertEqual(settings.yearly_price, Decimal("320.00"))
 
 
 class QQuixCatalogueMigrationTests(TestCase):
@@ -762,6 +796,102 @@ class QQuixStaffManagementTests(TestCase):
         )
 
 
+class QQuixSubscriptionPaymentTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="subscription-user",
+            email="subscription@example.com",
+            password="test-password",
+        )
+        self.client.force_login(self.user)
+
+    @override_settings(PAYSTACK_SECRET_KEY="test-secret")
+    @patch("q_quix.views.requests.post")
+    def test_yearly_subscription_initializes_paystack_with_ghs_price(self, post):
+        post.return_value.status_code = 200
+        post.return_value.json.return_value = {
+            "status": True,
+            "data": {"authorization_url": "https://paystack.example/checkout"},
+        }
+
+        response = self.client.post(
+            reverse("q_quix:subscription_start"),
+            {"plan": QQuixSubscription.Plan.YEARLY},
+        )
+
+        self.assertRedirects(
+            response,
+            "https://paystack.example/checkout",
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(post.call_args.kwargs["json"]["amount"], 31000)
+        self.assertEqual(post.call_args.kwargs["json"]["currency"], "GHS")
+        subscription = QQuixSubscription.objects.get(user=self.user)
+        self.assertEqual(subscription.plan, QQuixSubscription.Plan.YEARLY)
+        self.assertEqual(subscription.amount, Decimal("310.00"))
+        self.assertEqual(subscription.status, QQuixSubscription.Status.PENDING)
+
+    @override_settings(PAYSTACK_SECRET_KEY="test-secret")
+    @patch("q_quix.views.requests.get")
+    def test_verified_paystack_callback_activates_subscription(self, get):
+        subscription = QQuixSubscription.objects.create(
+            user=self.user,
+            plan=QQuixSubscription.Plan.MONTHLY,
+            amount=Decimal("31.00"),
+            reference="test-monthly-subscription",
+        )
+        get.return_value.status_code = 200
+        get.return_value.json.return_value = {
+            "status": True,
+            "data": {
+                "status": "success",
+                "reference": subscription.reference,
+                "amount": 3100,
+                "currency": "GHS",
+            },
+        }
+
+        response = self.client.get(
+            reverse("q_quix:subscription_callback"),
+            {"reference": subscription.reference},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        subscription.refresh_from_db()
+        self.assertEqual(subscription.status, QQuixSubscription.Status.ACTIVE)
+        self.assertIsNotNone(subscription.starts_at)
+        self.assertGreater(subscription.expires_at, subscription.starts_at)
+
+    @override_settings(PAYSTACK_SECRET_KEY="test-secret")
+    @patch("q_quix.views.requests.get")
+    def test_callback_rejects_a_payment_with_the_wrong_amount(self, get):
+        subscription = QQuixSubscription.objects.create(
+            user=self.user,
+            plan=QQuixSubscription.Plan.MONTHLY,
+            amount=Decimal("31.00"),
+            reference="test-invalid-subscription",
+        )
+        get.return_value.status_code = 200
+        get.return_value.json.return_value = {
+            "status": True,
+            "data": {
+                "status": "success",
+                "reference": subscription.reference,
+                "amount": 1,
+                "currency": "GHS",
+            },
+        }
+
+        self.client.get(
+            reverse("q_quix:subscription_callback"),
+            {"reference": subscription.reference},
+        )
+
+        subscription.refresh_from_db()
+        self.assertEqual(subscription.status, QQuixSubscription.Status.FAILED)
+        self.assertIsNone(subscription.starts_at)
+
+
 class QQuixExamFlowTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
@@ -979,6 +1109,86 @@ class QQuixExamFlowTests(TestCase):
             available_subject_ids,
         )
 
+    def test_subscription_is_required_before_the_question_after_the_free_limit(self):
+        QQuixSubscriptionSettings.objects.create(
+            free_question_limit=1,
+        )
+        self.add_questions(2)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        take_url = reverse(
+            "q_quix:exam_take",
+            kwargs={"attempt_id": attempt.pk},
+        )
+        self.assertEqual(self.client.get(take_url).status_code, 200)
+
+        answer_response = self.client.post(
+            take_url,
+            {
+                "position": 1,
+                "selected_option": "A",
+                "action": "answer",
+            },
+        )
+        current = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=2,
+        )
+        blocked_response = self.client.get(take_url)
+
+        self.assertEqual(answer_response.status_code, 302)
+        self.assertIsNone(current.question_started_at)
+        self.assertRedirects(
+            blocked_response,
+            reverse("q_quix:subscription_plans"),
+            fetch_redirect_response=False,
+        )
+        plans_response = self.client.get(
+            reverse("q_quix:subscription_plans"),
+        )
+        self.assertContains(plans_response, "GH₵31.00")
+        self.assertContains(plans_response, "GH₵310.00")
+
+    def test_active_subscription_allows_questions_beyond_the_free_limit(self):
+        QQuixSubscriptionSettings.objects.create(
+            free_question_limit=1,
+        )
+        self.add_questions(2)
+        self.start_exam()
+        attempt = ExamAttempt.objects.get()
+        first_question = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=1,
+        )
+        first_question.question_started_at = timezone.now()
+        first_question.save(update_fields=("question_started_at",))
+        QQuixSubscription.objects.create(
+            user=self.user,
+            plan=QQuixSubscription.Plan.MONTHLY,
+            amount=Decimal("31.00"),
+            reference="test-active-subscription",
+            status=QQuixSubscription.Status.ACTIVE,
+            starts_at=timezone.now() - timedelta(days=1),
+            expires_at=timezone.now() + timedelta(days=29),
+        )
+        take_url = reverse(
+            "q_quix:exam_take",
+            kwargs={"attempt_id": attempt.pk},
+        )
+
+        self.client.post(
+            take_url,
+            {
+                "position": 1,
+                "selected_option": "A",
+                "action": "answer",
+            },
+        )
+        next_question_page = self.client.get(take_url)
+
+        self.assertEqual(next_question_page.status_code, 200)
+        self.assertContains(next_question_page, "Question 2:")
+
     def test_answered_skipped_and_timed_out_questions_are_not_reused_for_life(self):
         used_questions = self.add_questions(3)
         previous_attempt = create_attempt(self.user, self.subject)
@@ -1065,6 +1275,7 @@ class QQuixExamFlowTests(TestCase):
                 "skipped_count": 1,
                 "seen_count": 5,
                 "missed_count": 2,
+                "total_points": Decimal("2.30"),
             },
         )
 
@@ -1089,6 +1300,7 @@ class QQuixExamFlowTests(TestCase):
                 "skipped_count": 1,
                 "seen_count": 6,
                 "missed_count": 2,
+                "total_points": Decimal("5.30"),
             },
         )
 
@@ -1438,11 +1650,21 @@ class QQuixExamFlowTests(TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
+        answered_question = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=1,
+        )
+        self.assertIsNotNone(answered_question.left_at)
         response = self.client.post(
             take_url,
             {"position": "2", "action": "skip"},
         )
         self.assertEqual(response.status_code, 302)
+        skipped_question = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=2,
+        )
+        self.assertIsNotNone(skipped_question.left_at)
 
         last_question = AttemptQuestion.objects.get(
             attempt=attempt,
@@ -1452,6 +1674,8 @@ class QQuixExamFlowTests(TestCase):
         last_question.save(update_fields=("question_expires_at",))
         timeout_page = self.client.get(take_url)
         self.assertContains(timeout_page, "The answer is shown below")
+        last_question.refresh_from_db()
+        self.assertIsNotNone(last_question.left_at)
 
         response = self.client.post(
             take_url,
@@ -1678,7 +1902,9 @@ class QQuixPointScoringTests(TestCase):
 
         records[0]["total_points"] = Decimal("150")
         tie_rows = __import__("q_quix.rankings", fromlist=["_rank_users"])._rank_users(records)
-        self.assertEqual([row["rank"] for row in tie_rows], [1, 1, 3])
+        self.assertEqual([row["rank"] for row in tie_rows], [1, 2, 3])
+        self.assertTrue(tie_rows[0]["has_similar_performance"])
+        self.assertTrue(tie_rows[1]["has_similar_performance"])
 
 
 class QQuixRankingTests(TestCase):
@@ -1748,7 +1974,7 @@ class QQuixRankingTests(TestCase):
         self.assertEqual(summary["overall"]["rank"], 2)
         self.assertEqual(summary["overall"]["accuracy"], Decimal("0.00"))
 
-    def test_users_with_equal_points_share_competition_rank(self):
+    def test_users_with_equal_performance_use_user_id_for_unique_ranks(self):
         self.create_completed_attempt(self.user_a, 2, 1, 0)
         self.create_completed_attempt(self.user_b, 2, 1, 0)
         third_user = get_user_model().objects.create_user(
@@ -1760,8 +1986,100 @@ class QQuixRankingTests(TestCase):
         rows = {row["user"].username: row for row in leaderboard_rows()}
 
         self.assertEqual(rows["ranking-a"]["rank"], 1)
-        self.assertEqual(rows["ranking-b"]["rank"], 1)
+        self.assertEqual(rows["ranking-b"]["rank"], 2)
         self.assertEqual(rows["ranking-c"]["rank"], 3)
+        self.assertTrue(rows["ranking-a"]["has_similar_performance"])
+        self.assertTrue(rows["ranking-b"]["has_similar_performance"])
+        self.assertFalse(rows["ranking-c"]["has_similar_performance"])
+
+    def test_tied_points_use_scoped_question_volume_before_time(self):
+        self.create_completed_attempt(self.user_a, 1, 0, 0)
+        self.create_completed_attempt(self.user_b, 1, 0, 0)
+        self.set_question_time(
+            ExamAttempt.objects.get(user=self.user_a),
+            50,
+        )
+        self.set_question_time(
+            ExamAttempt.objects.get(user=self.user_b),
+            5,
+        )
+        other_category = ExamCategory.objects.create(
+            name="Other Ranking",
+            slug="other-ranking",
+        )
+        other_subject = Subject.objects.create(
+            category=other_category,
+            name="Science",
+            slug="science",
+        )
+        self.create_completed_attempt(
+            self.user_a,
+            0,
+            0,
+            1,
+            subject=other_subject,
+        )
+
+        rows = leaderboard_rows(subject_id=self.subject.pk)
+
+        self.assertEqual(
+            [row["user"] for row in rows],
+            [self.user_b, self.user_a],
+        )
+        self.assertEqual(rows[0]["total_points"], rows[1]["total_points"])
+        self.assertEqual(rows[0]["total_questions_seen"], 1)
+        self.assertEqual(rows[1]["total_questions_seen"], 1)
+        self.assertEqual(rows[0]["total_time_seconds"], Decimal("5"))
+        self.assertEqual(rows[1]["total_time_seconds"], Decimal("50"))
+
+    def test_tied_points_and_question_volume_use_shorter_total_time(self):
+        first_attempt = self.create_completed_attempt(self.user_a, 1, 0, 0)
+        second_attempt = self.create_completed_attempt(self.user_b, 1, 0, 0)
+        self.set_question_time(first_attempt, 20)
+        self.set_question_time(second_attempt, 10)
+
+        rows = leaderboard_rows()
+
+        self.assertEqual([row["user"] for row in rows], [self.user_b, self.user_a])
+        self.assertEqual(rows[0]["total_time_seconds"], Decimal("10"))
+        self.assertEqual(rows[1]["total_time_seconds"], Decimal("20"))
+
+    def test_legacy_skips_use_attempt_end_when_no_left_time_was_saved(self):
+        first_attempt = self.create_completed_attempt(self.user_a, 1, 0, 0)
+        second_attempt = self.create_completed_attempt(self.user_b, 1, 0, 0)
+        self.add_legacy_skipped_question(first_attempt, 30)
+        self.add_legacy_skipped_question(second_attempt, 10)
+
+        rows = leaderboard_rows()
+
+        self.assertEqual([row["user"] for row in rows], [self.user_b, self.user_a])
+        self.assertEqual(rows[0]["total_questions_seen"], 2)
+        self.assertEqual(rows[0]["total_time_seconds"], Decimal("20"))
+        self.assertEqual(rows[1]["total_time_seconds"], Decimal("40"))
+
+    def test_exact_performance_ties_are_ordered_by_id_and_noted_on_leaderboard(self):
+        first_attempt = self.create_completed_attempt(self.user_a, 1, 0, 0)
+        second_attempt = self.create_completed_attempt(self.user_b, 1, 0, 0)
+        ended_at = timezone.now()
+        self.set_question_time(first_attempt, 10, ended_at=ended_at)
+        self.set_question_time(second_attempt, 10, ended_at=ended_at)
+
+        rows = leaderboard_rows()
+
+        self.assertEqual(
+            [row["user_id"] for row in rows],
+            sorted((self.user_a.pk, self.user_b.pk)),
+        )
+        self.assertEqual([row["rank"] for row in rows], [1, 2])
+        self.assertTrue(all(row["has_similar_performance"] for row in rows))
+
+        self.client.force_login(self.user_a)
+        response = self.client.get(reverse("q_quix:leaderboard"))
+
+        self.assertContains(response, "You are not in this position alone")
+        self.assertContains(response, "Questions in scope")
+        self.assertContains(response, "Time in scope")
+        self.assertContains(response, f"ID: {self.user_a.pk}")
 
     def test_more_cumulative_points_rank_higher(self):
         self.create_completed_attempt(self.user_a, 100, 100, 0)
@@ -1811,18 +2129,59 @@ class QQuixRankingTests(TestCase):
             name="Biology",
             slug="biology",
         )
-        self.create_completed_attempt(self.user_a, 2, 0, 0, subject=self.subject)
-        self.create_completed_attempt(self.user_b, 1, 1, 0, subject=self.subject)
-        self.create_completed_attempt(self.user_b, 3, 0, 0, subject=other_subject)
+        user_a_math = self.create_completed_attempt(
+            self.user_a,
+            2,
+            0,
+            0,
+            subject=self.subject,
+        )
+        user_b_math = self.create_completed_attempt(
+            self.user_b,
+            1,
+            1,
+            0,
+            subject=self.subject,
+        )
+        user_b_biology = self.create_completed_attempt(
+            self.user_b,
+            3,
+            0,
+            0,
+            subject=other_subject,
+        )
+        self.set_attempt_question_times(user_a_math, [5, 10])
+        self.set_attempt_question_times(user_b_math, [8, 7])
+        self.set_attempt_question_times(user_b_biology, [2, 3, 4])
 
         bece_rows = leaderboard_rows(category_id=self.category.pk)
         maths_rows = leaderboard_rows(subject_id=self.subject.pk)
         biology_rows = leaderboard_rows(subject_id=other_subject.pk)
+        overall_rows = leaderboard_rows()
         summary = user_ranking_summary(self.user_b.pk)
 
         self.assertEqual([row["user"] for row in bece_rows], [self.user_a, self.user_b])
         self.assertEqual([row["user"] for row in maths_rows], [self.user_a, self.user_b])
         self.assertEqual([row["user"] for row in biology_rows], [self.user_b])
+        scoped_bece = {row["user_id"]: row for row in bece_rows}
+        scoped_maths = {row["user_id"]: row for row in maths_rows}
+        scoped_biology = {row["user_id"]: row for row in biology_rows}
+        scoped_overall = {row["user_id"]: row for row in overall_rows}
+        for rows in (scoped_bece, scoped_maths):
+            self.assertEqual(rows[self.user_a.pk]["total_questions_seen"], 2)
+            self.assertEqual(rows[self.user_a.pk]["total_time_seconds"], Decimal("15"))
+            self.assertEqual(rows[self.user_b.pk]["total_questions_seen"], 2)
+            self.assertEqual(rows[self.user_b.pk]["total_time_seconds"], Decimal("15"))
+        self.assertEqual(scoped_biology[self.user_b.pk]["total_questions_seen"], 3)
+        self.assertEqual(scoped_biology[self.user_b.pk]["total_time_seconds"], Decimal("9"))
+        self.assertEqual(scoped_overall[self.user_a.pk]["total_questions_seen"], 2)
+        self.assertEqual(scoped_overall[self.user_a.pk]["total_time_seconds"], Decimal("15"))
+        self.assertEqual(scoped_overall[self.user_b.pk]["total_questions_seen"], 5)
+        self.assertEqual(scoped_overall[self.user_b.pk]["total_time_seconds"], Decimal("24"))
+        self.assertEqual(scoped_biology[self.user_b.pk]["completed_examinations"], 1)
+        self.assertEqual(scoped_overall[self.user_b.pk]["completed_examinations"], 2)
+        self.assertEqual(scoped_biology[self.user_b.pk]["correct_count"], 3)
+        self.assertEqual(scoped_biology[self.user_b.pk]["attempted_count"], 3)
         self.assertEqual(
             {(row["category"].slug, row["subject"].slug) for row in summary["subjects"]},
             {("ranking-bece", "mathematics"), ("ranking-wassce", "biology")},
@@ -2056,6 +2415,85 @@ class QQuixRankingTests(TestCase):
         AttemptQuestion.objects.bulk_create(answers)
         return finalize_attempt(attempt)
 
+    def set_question_time(self, attempt, seconds, *, ended_at=None):
+        self.set_attempt_question_times(
+            attempt,
+            [seconds],
+            ended_at=ended_at,
+        )
+
+    def set_attempt_question_times(self, attempt, seconds_list, *, ended_at=None):
+        ended_at = ended_at or timezone.now()
+        question_attempts = AttemptQuestion.objects.filter(
+            attempt=attempt,
+        ).order_by("position")
+        for question_attempt, seconds in zip(question_attempts, seconds_list):
+            question_attempt.question_started_at = ended_at - timedelta(
+                seconds=seconds,
+            )
+            question_attempt.question_expires_at = ended_at + timedelta(
+                seconds=question_attempt.time_limit_seconds - seconds,
+            )
+            question_attempt.left_at = ended_at
+            question_attempt.answered_at = (
+                ended_at
+                if question_attempt.status == AttemptQuestion.Status.ANSWERED
+                else None
+            )
+            question_attempt.save(
+                update_fields=(
+                    "question_started_at",
+                    "question_expires_at",
+                    "left_at",
+                    "answered_at",
+                )
+            )
+
+    def add_legacy_skipped_question(self, attempt, seconds):
+        ended_at = timezone.now()
+        answered_question = AttemptQuestion.objects.get(
+            attempt=attempt,
+            position=1,
+        )
+        answered_question.question_started_at = ended_at - timedelta(
+            seconds=seconds + 10,
+        )
+        answered_question.question_expires_at = (
+            answered_question.question_started_at
+            + timedelta(seconds=answered_question.time_limit_seconds)
+        )
+        answered_question.answered_at = ended_at - timedelta(seconds=seconds)
+        answered_question.save(
+            update_fields=(
+                "question_started_at",
+                "question_expires_at",
+                "answered_at",
+            )
+        )
+
+        skipped_question = Question.objects.create(
+            subject=attempt.subject,
+            text=f"Legacy skipped question for {attempt.user_id}",
+            option_a="Correct",
+            option_b="Wrong",
+            option_c="Other",
+            option_d="Other",
+            correct_option="A",
+            is_active=True,
+        )
+        skipped_started_at = ended_at - timedelta(seconds=seconds)
+        AttemptQuestion.objects.create(
+            attempt=attempt,
+            question=skipped_question,
+            position=2,
+            status=AttemptQuestion.Status.SKIPPED,
+            question_started_at=skipped_started_at,
+            question_expires_at=skipped_started_at + timedelta(seconds=60),
+        )
+        attempt.submitted_at = ended_at
+        attempt.total_questions = 2
+        attempt.save(update_fields=("submitted_at", "total_questions"))
+
 
 class QQuixQuestionHistoryTests(TestCase):
     def setUp(self):
@@ -2090,6 +2528,10 @@ class QQuixQuestionHistoryTests(TestCase):
         self.assertEqual(len(first_items), 20)
         self.assertEqual(first_items[0].question.text, "History question 24")
         self.assertEqual(first_items[-1].question.text, "History question 5")
+        self.assertEqual(first_items[0].question_number, 25)
+        self.assertEqual(first_items[-1].question_number, 6)
+        self.assertContains(first_page, "Question 25")
+        self.assertContains(first_page, "Question 6")
         self.assertNotContains(first_page, "Private history")
 
         second_page = self.client.get(url, {"page": 2, "partial": "1"})
@@ -2100,7 +2542,24 @@ class QQuixQuestionHistoryTests(TestCase):
         self.assertFalse(second_data["has_next"])
         self.assertIn("History question 4", second_data["html"])
         self.assertIn("History question 0", second_data["html"])
+        self.assertIn("Question 5", second_data["html"])
+        self.assertIn("Question 1", second_data["html"])
         self.assertNotIn("Private history", second_data["html"])
+
+    def test_history_question_numbers_continue_from_previous_attempts(self):
+        self.create_history(self.user, 3, prefix="First exam question")
+        self.create_history(self.user, 2, prefix="Second exam question")
+
+        response = self.client.get(reverse("q_quix:question_history"))
+        question_numbers = {
+            item.question.text: item.question_number
+            for item in response.context["question_items"]
+        }
+
+        self.assertEqual(question_numbers["First exam question 0"], 1)
+        self.assertEqual(question_numbers["First exam question 2"], 3)
+        self.assertEqual(question_numbers["Second exam question 0"], 4)
+        self.assertEqual(question_numbers["Second exam question 1"], 5)
 
     def test_history_shows_only_the_latest_attempt_for_each_question(self):
         question = Question.objects.create(

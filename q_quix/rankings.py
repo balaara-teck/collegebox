@@ -1,3 +1,4 @@
+from collections import Counter
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -10,6 +11,13 @@ _COMPLETED_STATUSES = (
     ExamAttempt.Status.SUBMITTED,
     ExamAttempt.Status.TIMED_OUT,
 )
+_RESOLVED_STATUSES = (
+    AttemptQuestion.Status.ANSWERED,
+    AttemptQuestion.Status.SKIPPED,
+    AttemptQuestion.Status.TIMED_OUT,
+)
+
+
 def calculate_attempt_score(correct_count, wrong_count, unanswered_count=0, skipped_count=0):
     if min(correct_count, wrong_count, unanswered_count, skipped_count) < 0:
         raise ValueError("Question counts cannot be negative.")
@@ -77,12 +85,135 @@ def _load_users(user_ids):
 def _resolved_answer_queryset():
     return AttemptQuestion.objects.filter(
         attempt__user__is_active=True,
-        status__in=(
-            AttemptQuestion.Status.ANSWERED,
-            AttemptQuestion.Status.SKIPPED,
-            AttemptQuestion.Status.TIMED_OUT,
-        ),
+        status__in=_RESOLVED_STATUSES,
     )
+
+
+def _timedelta_microseconds(value):
+    return (
+        (value.days * 86400 + value.seconds) * 1_000_000
+        + value.microseconds
+    )
+
+
+def _question_time_microseconds(answer, next_question_started_at=None):
+    started_at = answer["question_started_at"]
+    if started_at is None:
+        return 0
+
+    ended_at = answer["left_at"] or answer["answered_at"]
+    if ended_at is None and answer["status"] == AttemptQuestion.Status.SKIPPED:
+        ended_at = next_question_started_at or answer["attempt__submitted_at"]
+    if (
+        ended_at is None
+        and answer["status"] == AttemptQuestion.Status.TIMED_OUT
+    ):
+        ended_at = answer["question_expires_at"]
+    if ended_at is None:
+        return 0
+
+    time_limit = answer["time_limit_seconds"] * 1_000_000
+    expires_at = answer["question_expires_at"]
+    if expires_at is None:
+        elapsed = _timedelta_microseconds(ended_at - started_at)
+    else:
+        elapsed = time_limit - _timedelta_microseconds(expires_at - ended_at)
+    return min(time_limit, max(0, elapsed))
+
+
+def _filter_leaderboard_scope(
+    answers,
+    *,
+    category_id=None,
+    subject_id=None,
+    question_id=None,
+):
+    if category_id is not None:
+        answers = answers.filter(question__subject__category_id=category_id)
+    if subject_id is not None:
+        answers = answers.filter(question__subject_id=subject_id)
+    if question_id is not None:
+        answers = answers.filter(question_id=question_id)
+    return answers
+
+
+def _question_tiebreak_stats(
+    user_ids,
+    *,
+    category_id=None,
+    subject_id=None,
+    question_id=None,
+):
+    stats = {}
+    if not user_ids:
+        return stats
+
+    scoped_answers = _filter_leaderboard_scope(
+        _resolved_answer_queryset().filter(attempt__user_id__in=user_ids),
+        category_id=category_id,
+        subject_id=subject_id,
+        question_id=question_id,
+    )
+    scoped_attempt_ids = (
+        scoped_answers.order_by().values("attempt_id").distinct()
+    )
+    answers = list(
+        AttemptQuestion.objects.filter(
+            attempt__user__is_active=True,
+            attempt__user_id__in=user_ids,
+            attempt_id__in=scoped_attempt_ids,
+        )
+        .order_by("attempt_id", "position")
+        .values(
+            "pk",
+            "question_id",
+            "question__subject_id",
+            "question__subject__category_id",
+            "attempt__user_id",
+            "attempt_id",
+            "attempt__submitted_at",
+            "position",
+            "status",
+            "time_limit_seconds",
+            "question_started_at",
+            "question_expires_at",
+            "answered_at",
+            "left_at",
+        )
+    )
+    for index, answer in enumerate(answers):
+        if answer["status"] not in _RESOLVED_STATUSES:
+            continue
+        if (
+            category_id is not None
+            and answer["question__subject__category_id"] != category_id
+        ):
+            continue
+        if (
+            subject_id is not None
+            and answer["question__subject_id"] != subject_id
+        ):
+            continue
+        if question_id is not None and answer["question_id"] != question_id:
+            continue
+        next_question_started_at = None
+        if (
+            index + 1 < len(answers)
+            and answers[index + 1]["attempt_id"] == answer["attempt_id"]
+        ):
+            next_question_started_at = answers[index + 1][
+                "question_started_at"
+            ]
+        user_stats = stats.setdefault(
+            answer["attempt__user_id"],
+            {"total_questions_seen": 0, "total_time_microseconds": 0},
+        )
+        user_stats["total_questions_seen"] += 1
+        user_stats["total_time_microseconds"] += _question_time_microseconds(
+            answer,
+            next_question_started_at,
+        )
+    return stats
 
 
 def _rank_users(records):
@@ -97,24 +228,45 @@ def _rank_users(records):
         record["attempted_count"] = (
             record["correct_count"] + record["wrong_count"]
         )
+        record["total_questions_seen"] = record.get(
+            "total_questions_seen",
+            record["correct_count"]
+            + record["wrong_count"]
+            + record["unanswered_count"]
+            + record["skipped_count"],
+        )
+        record["total_time_seconds"] = record.get(
+            "total_time_seconds",
+            Decimal("0"),
+        )
         ranked.append(record)
     ranked.sort(
         key=lambda row: (
-            row["total_points"],
-            row["correct_count"],
-            row["attempted_count"],
-        ),
-        reverse=True,
+            -row["total_points"],
+            -row["total_questions_seen"],
+            row["total_time_seconds"],
+            row["user_id"],
+        )
     )
-    previous_points = None
-    rank = 0
+    performance_counts = Counter(
+        (
+            row["total_points"],
+            row["total_questions_seen"],
+            row["total_time_seconds"],
+        )
+        for row in ranked
+    )
     for index, row in enumerate(ranked, start=1):
-        if row["total_points"] != previous_points:
-            rank = index
-            previous_points = row["total_points"]
-        row["rank"] = rank
-        row["label"] = f"{rank}"
+        row["rank"] = index
+        row["label"] = f"{index}"
         row["participants"] = len(ranked)
+        row["has_similar_performance"] = performance_counts[
+            (
+                row["total_points"],
+                row["total_questions_seen"],
+                row["total_time_seconds"],
+            )
+        ] > 1
         row["accuracy"] = (
             Decimal(row["correct_count"]) * Decimal("100")
             / Decimal(row["attempted_count"])
@@ -125,13 +277,12 @@ def _rank_users(records):
 
 
 def leaderboard_rows(*, category_id=None, subject_id=None, question_id=None):
-    answers = _resolved_answer_queryset()
-    if category_id is not None:
-        answers = answers.filter(question__subject__category_id=category_id)
-    if subject_id is not None:
-        answers = answers.filter(question__subject_id=subject_id)
-    if question_id is not None:
-        answers = answers.filter(question_id=question_id)
+    answers = _filter_leaderboard_scope(
+        _resolved_answer_queryset(),
+        category_id=category_id,
+        subject_id=subject_id,
+        question_id=question_id,
+    )
 
     records = [
         {
@@ -173,6 +324,21 @@ def leaderboard_rows(*, category_id=None, subject_id=None, question_id=None):
         )
     ]
     users = _load_users({record["user_id"] for record in records})
+    tiebreak_stats = _question_tiebreak_stats(
+        {record["user_id"] for record in records},
+        category_id=category_id,
+        subject_id=subject_id,
+        question_id=question_id,
+    )
+    for record in records:
+        stats = tiebreak_stats.get(
+            record["user_id"],
+            {"total_questions_seen": 0, "total_time_microseconds": 0},
+        )
+        record["total_questions_seen"] = stats["total_questions_seen"]
+        record["total_time_seconds"] = (
+            Decimal(stats["total_time_microseconds"]) / Decimal("1000000")
+        )
     ranked = _rank_users(records)
     for row in ranked:
         row["user"] = users.get(row["user_id"])

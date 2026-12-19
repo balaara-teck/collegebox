@@ -1,16 +1,21 @@
+import uuid
 from decimal import Decimal
 
+import requests
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, F, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -42,8 +47,17 @@ from .models import (
     ExamAttempt,
     ExamCategory,
     QQuixProfile,
+    QQuixSubscription,
+    QQuixSubscriptionSettings,
     Question,
     Subject,
+)
+from .subscriptions import (
+    has_active_subscription,
+    question_requires_subscription,
+    requires_subscription,
+    seen_question_count,
+    subscription_expiry,
 )
 from .rankings import (
     calculate_attempt_score,
@@ -203,11 +217,24 @@ def _home_context(user=None):
 def _exam_selection_context(form=None, user=None):
     categories = available_exam_categories()
     subjects = available_exam_subjects()
+    subscription_settings = QQuixSubscriptionSettings.get_solo()
+    seen_count = (
+        seen_question_count(user)
+        if user and user.is_authenticated
+        else 0
+    )
     return {
         **_home_context(user=user),
         "selection_form": form or ExamSelectionForm(),
         "categories": categories,
         "subjects": subjects,
+        "seen_question_count": seen_count,
+        "free_question_limit": subscription_settings.free_question_limit,
+        "has_active_subscription": (
+            has_active_subscription(user)
+            if user and user.is_authenticated
+            else False
+        ),
         "selection_data": {
             "categories": list(categories.values("id")),
             "subjects": list(subjects.values("id", "category_id")),
@@ -233,6 +260,223 @@ def exam_selection(request):
 
 
 @login_required
+def subscription_plans(request):
+    subscription_settings = QQuixSubscriptionSettings.get_solo()
+    active_subscription = (
+        QQuixSubscription.objects.filter(
+            user=request.user,
+            status=QQuixSubscription.Status.ACTIVE,
+            starts_at__lte=timezone.now(),
+            expires_at__gt=timezone.now(),
+        )
+        .order_by("-expires_at")
+        .first()
+    )
+    return render(
+        request,
+        "q_quix/subscription_plans.html",
+        {
+            "subscription_settings": subscription_settings,
+            "seen_question_count": seen_question_count(request.user),
+            "active_subscription": active_subscription,
+        },
+    )
+
+
+@login_required
+@require_POST
+def start_subscription(request):
+    plan = request.POST.get("plan")
+    if plan not in QQuixSubscription.Plan.values:
+        messages.error(request, "Choose a valid subscription plan.")
+        return redirect("q_quix:subscription_plans")
+
+    if has_active_subscription(request.user):
+        messages.info(request, "You already have an active subscription.")
+        return redirect("q_quix:exam_selection")
+
+    if not request.user.email:
+        messages.error(
+            request,
+            "Please add an email address to your account before subscribing.",
+        )
+        return redirect("q_quix:subscription_plans")
+
+    if not settings.PAYSTACK_SECRET_KEY:
+        messages.error(request, "Payment configuration is unavailable.")
+        return redirect("q_quix:subscription_plans")
+
+    subscription_settings = QQuixSubscriptionSettings.get_solo()
+    amount = (
+        subscription_settings.monthly_price
+        if plan == QQuixSubscription.Plan.MONTHLY
+        else subscription_settings.yearly_price
+    )
+    reference = f"QQ-{uuid.uuid4().hex}"
+    subscription = QQuixSubscription.objects.create(
+        user=request.user,
+        plan=plan,
+        amount=amount,
+        reference=reference,
+    )
+    callback_url = request.build_absolute_uri(
+        reverse("q_quix:subscription_callback")
+    )
+    headers = {
+        "Authorization": f"Bearer {settings.PAYSTACK_SECRET_KEY}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "email": request.user.email,
+        "amount": int(amount * 100),
+        "currency": "GHS",
+        "reference": reference,
+        "callback_url": callback_url,
+        "metadata": {
+            "subscription_reference": reference,
+            "user_id": request.user.pk,
+            "plan": plan,
+        },
+    }
+
+    try:
+        response = requests.post(
+            "https://api.paystack.co/transaction/initialize",
+            headers=headers,
+            json=payload,
+            timeout=30,
+        )
+        response_data = response.json()
+    except requests.RequestException:
+        messages.error(
+            request,
+            "We could not contact Paystack. Please try again shortly.",
+        )
+        return redirect("q_quix:subscription_plans")
+    except ValueError:
+        response_data = {}
+
+    data = (
+        response_data.get("data", {})
+        if isinstance(response_data, dict)
+        else {}
+    )
+    authorization_url = (
+        data.get("authorization_url")
+        if isinstance(data, dict)
+        else None
+    )
+    if (
+        response.status_code == 200
+        and isinstance(response_data, dict)
+        and response_data.get("status")
+        and authorization_url
+    ):
+        return redirect(authorization_url)
+
+    subscription.status = QQuixSubscription.Status.FAILED
+    subscription.save(update_fields=("status",))
+    message = (
+        response_data.get("message", "Could not initialize payment.")
+        if isinstance(response_data, dict)
+        else "Paystack returned an unexpected response."
+    )
+    messages.error(request, message)
+    return redirect("q_quix:subscription_plans")
+
+
+@login_required
+def subscription_callback(request):
+    reference = request.GET.get("reference")
+    if not reference:
+        messages.error(request, "Payment reference is missing.")
+        return redirect("q_quix:subscription_plans")
+
+    subscription = get_object_or_404(
+        QQuixSubscription,
+        reference=reference,
+        user=request.user,
+    )
+    if subscription.status == QQuixSubscription.Status.ACTIVE:
+        return redirect("q_quix:exam_selection")
+
+    if not settings.PAYSTACK_SECRET_KEY:
+        messages.error(request, "Payment configuration is unavailable.")
+        return redirect("q_quix:subscription_plans")
+
+    try:
+        response = requests.get(
+            f"https://api.paystack.co/transaction/verify/{reference}",
+            headers={
+                "Authorization": f"Bearer {settings.PAYSTACK_SECRET_KEY}",
+            },
+            timeout=30,
+        )
+        result = response.json()
+    except (requests.RequestException, ValueError):
+        messages.error(
+            request,
+            "We could not verify your payment. Please try again shortly.",
+        )
+        return redirect("q_quix:subscription_plans")
+
+    payment_data = result.get("data", {}) if isinstance(result, dict) else {}
+    payment_is_valid = (
+        response.status_code == 200
+        and isinstance(result, dict)
+        and result.get("status")
+        and isinstance(payment_data, dict)
+        and payment_data.get("status") == "success"
+        and payment_data.get("reference") == subscription.reference
+        and payment_data.get("amount") == int(subscription.amount * 100)
+        and payment_data.get("currency") == "GHS"
+    )
+    if not payment_is_valid:
+        if subscription.status == QQuixSubscription.Status.PENDING:
+            subscription.status = QQuixSubscription.Status.FAILED
+            subscription.save(update_fields=("status",))
+        messages.error(
+            request,
+            "Payment was not successful or the payment details did not match.",
+        )
+        return redirect("q_quix:subscription_plans")
+
+    with transaction.atomic():
+        get_user_model().objects.select_for_update().get(pk=request.user.pk)
+        locked_subscription = QQuixSubscription.objects.select_for_update().get(
+            pk=subscription.pk,
+        )
+        if locked_subscription.status == QQuixSubscription.Status.PENDING:
+            now = timezone.now()
+            latest_subscription = (
+                QQuixSubscription.objects.filter(
+                    user=request.user,
+                    status=QQuixSubscription.Status.ACTIVE,
+                    expires_at__gt=now,
+                )
+                .order_by("-expires_at")
+                .first()
+            )
+            starts_at = (
+                max(now, latest_subscription.expires_at)
+                if latest_subscription
+                else now
+            )
+            locked_subscription.starts_at = starts_at
+            locked_subscription.expires_at = subscription_expiry(
+                starts_at,
+                locked_subscription.plan,
+            )
+            locked_subscription.status = QQuixSubscription.Status.ACTIVE
+            locked_subscription.save(
+                update_fields=("starts_at", "expires_at", "status"),
+            )
+
+    messages.success(request, "Your subscription is active.")
+    return redirect("q_quix:exam_selection")
+
+
+@login_required
 @require_POST
 def start_exam(request):
     active_attempt = _active_attempt_for(request.user)
@@ -247,6 +491,8 @@ def start_exam(request):
             and _active_attempt_content_available(active_attempt)
         ):
             return redirect("q_quix:exam_take", attempt_id=active_attempt.pk)
+        if requires_subscription(request.user):
+            return redirect("q_quix:subscription_plans")
 
         try:
             switch_attempt_subject(active_attempt, selected_subject)
@@ -270,6 +516,9 @@ def start_exam(request):
             _exam_selection_context(form=form, user=request.user),
             status=400,
         )
+
+    if requires_subscription(request.user):
+        return redirect("q_quix:subscription_plans")
 
     try:
         attempt = create_attempt(
@@ -340,7 +589,8 @@ def _advance_attempt(locked_attempt, now):
         attempt=locked_attempt,
         position=locked_attempt.current_position,
     )
-    start_question_timer(next_question, now)
+    if not requires_subscription(locked_attempt.user):
+        start_question_timer(next_question, now)
     return False
 
 
@@ -436,6 +686,7 @@ def exam_take(request, attempt_id):
     invalid_answer = False
     timer_toggled = False
     unavailable_content = False
+    subscription_required = False
 
     with transaction.atomic():
         locked_attempt = ExamAttempt.objects.select_for_update().get(
@@ -468,6 +719,10 @@ def exam_take(request, attempt_id):
                 or current.question.subject_id != locked_attempt.subject_id
             ):
                 unavailable_content = True
+            elif (
+                question_requires_subscription(request.user, current)
+            ):
+                subscription_required = True
             elif request.method == "POST":
                 try:
                     posted_position = int(request.POST.get("position", ""))
@@ -545,12 +800,14 @@ def exam_take(request, attempt_id):
                         current.is_correct = None
                         current.status = AttemptQuestion.Status.SKIPPED
                         current.answered_at = None
+                        current.left_at = now
                         current.save(
                             update_fields=(
                                 "selected_option",
                                 "is_correct",
                                 "status",
                                 "answered_at",
+                                "left_at",
                             )
                         )
                         redirect_to_result = _advance_attempt(
@@ -582,12 +839,14 @@ def exam_take(request, attempt_id):
                             )
                             current.status = AttemptQuestion.Status.ANSWERED
                             current.answered_at = now
+                            current.left_at = now
                             current.save(
                                 update_fields=(
                                     "selected_option",
                                     "is_correct",
                                     "status",
                                     "answered_at",
+                                    "left_at",
                                 )
                             )
                             redirect_to_result = _advance_attempt(
@@ -601,6 +860,8 @@ def exam_take(request, attempt_id):
             "The current question or subject is no longer available. Choose an active subject to continue.",
         )
         return redirect("q_quix:exam_selection")
+    if subscription_required:
+        return redirect("q_quix:subscription_plans")
     if expired:
         return _render_timeout(request, attempt, current)
     if redirect_to_result:
@@ -706,6 +967,17 @@ def question_history(request):
         AttemptQuestion.Status.SKIPPED,
         AttemptQuestion.Status.TIMED_OUT,
     )
+    previous_question_count = (
+        AttemptQuestion.objects.filter(
+            attempt__user_id=OuterRef("attempt__user_id"),
+            attempt__started_at__lt=OuterRef("attempt__started_at"),
+            status__in=history_statuses,
+        )
+        .order_by()
+        .values("attempt__user_id")
+        .annotate(question_count=Count("question_id", distinct=True))
+        .values("question_count")[:1]
+    )
     latest_history = (
         AttemptQuestion.objects.filter(
             attempt__user=request.user,
@@ -717,7 +989,7 @@ def question_history(request):
                 "question_started_at",
                 "attempt__submitted_at",
                 "attempt__started_at",
-            )
+            ),
         )
         .filter(question_id=OuterRef("question_id"))
         .order_by(
@@ -739,7 +1011,11 @@ def question_history(request):
                 "question_started_at",
                 "attempt__submitted_at",
                 "attempt__started_at",
-            )
+            ),
+            question_number=(
+                Coalesce(Subquery(previous_question_count), 0)
+                + F("position")
+            ),
         )
         .filter(pk=Subquery(latest_history))
         .select_related(

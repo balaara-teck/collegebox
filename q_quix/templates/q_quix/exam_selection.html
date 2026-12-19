@@ -15,6 +15,16 @@
         <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
             Select a category and subject to start or continue your exam.
         </p>
+        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {% if has_active_subscription %}
+                Your Q-Quix subscription is active.
+            {% else %}
+                {{ seen_question_count }} of {{ free_question_limit }} free questions seen.
+            {% endif %}
+            <a href="{% url 'q_quix:subscription_plans' %}" class="font-semibold text-indigo-600 underline dark:text-indigo-300">
+                Subscription plans
+            </a>
+        </p>
     </header>
 
     {% include "q_quix/exam_rules.html" %}

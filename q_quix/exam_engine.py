@@ -185,12 +185,14 @@ def mark_question_timed_out(attempt_question, now=None):
     attempt_question.selected_option = ""
     attempt_question.is_correct = None
     attempt_question.answered_at = None
+    attempt_question.left_at = now
     attempt_question.status = AttemptQuestion.Status.TIMED_OUT
     attempt_question.save(
         update_fields=(
             "selected_option",
             "is_correct",
             "answered_at",
+            "left_at",
             "status",
         )
     )
@@ -223,8 +225,14 @@ def finalize_attempt(attempt):
                 answer.status = AttemptQuestion.Status.TIMED_OUT
                 answer.selected_option = ""
                 answer.is_correct = None
+                answer.left_at = answer.question_paused_at or timezone.now()
                 answer.save(
-                    update_fields=("status", "selected_option", "is_correct")
+                    update_fields=(
+                        "status",
+                        "selected_option",
+                        "is_correct",
+                        "left_at",
+                    )
                 )
             if answer.status == AttemptQuestion.Status.ANSWERED:
                 answer.is_correct = (

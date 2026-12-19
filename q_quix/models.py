@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -302,3 +303,76 @@ class QQuixProfile(models.Model):
 
     def __str__(self):
         return f"Q-Quix profile for {self.user}"
+
+
+class QQuixSubscriptionSettings(models.Model):
+    free_question_limit = models.PositiveIntegerField(
+        default=30,
+        help_text="Number of distinct questions a user may see before subscribing.",
+    )
+    monthly_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("31.00"),
+        validators=(MinValueValidator(Decimal("0.01")),),
+        help_text="Monthly subscription price in Ghana cedis (GHS).",
+    )
+    yearly_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("310.00"),
+        validators=(MinValueValidator(Decimal("0.01")),),
+        help_text="Yearly subscription price in Ghana cedis (GHS).",
+    )
+
+    class Meta:
+        verbose_name = "Q-Quix subscription setting"
+        verbose_name_plural = "Q-Quix subscription settings"
+
+    @classmethod
+    def get_solo(cls):
+        settings, _ = cls.objects.get_or_create(pk=1)
+        return settings
+
+    def __str__(self):
+        return "Q-Quix subscription settings"
+
+
+class QQuixSubscription(models.Model):
+    class Plan(models.TextChoices):
+        MONTHLY = "monthly", "Monthly"
+        YEARLY = "yearly", "Yearly"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACTIVE = "active", "Active"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="q_quix_subscriptions",
+    )
+    plan = models.CharField(max_length=10, choices=Plan.choices)
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    reference = models.CharField(max_length=100, unique=True)
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(
+                fields=("user", "status", "expires_at"),
+                name="q_quix_sub_user_active_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} - {self.get_plan_display()} - {self.status}"

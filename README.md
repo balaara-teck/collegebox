@@ -945,6 +945,15 @@ Static assets are under `static/`:
 - Admin customization
 - JavaScript for home and Q-Quix behavior
 
+With `DEBUG=False`, Django uses compressed manifest storage and WhiteNoise.
+Run `python manage.py collectstatic` before deployment; generated URLs include
+content hashes and receive long-lived immutable cache headers. Development keeps
+ordinary static storage so local asset edits do not require collection.
+
+On PythonAnywhere, the `/static/` mapping can point directly to `STATIC_ROOT`
+after collection to serve assets outside the Django workers. Such a mapping
+bypasses WhiteNoise; the hashed URLs still ensure changed assets get new URLs.
+
 Uploaded files are under `media/`.
 
 ---

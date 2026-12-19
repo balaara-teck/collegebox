@@ -9,6 +9,21 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("dashboard/", views.user_dashboard, name="dashboard"),
     path("question-history/", views.question_history, name="question_history"),
+    path(
+        "subscription/",
+        views.subscription_plans,
+        name="subscription_plans",
+    ),
+    path(
+        "subscription/start/",
+        views.start_subscription,
+        name="subscription_start",
+    ),
+    path(
+        "subscription/callback/",
+        views.subscription_callback,
+        name="subscription_callback",
+    ),
     path("leaderboards/", views.leaderboard, name="leaderboard"),
     path(
         "leaderboards/category/<slug:category_slug>/",

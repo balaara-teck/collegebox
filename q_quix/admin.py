@@ -1,10 +1,14 @@
 from django.contrib import admin
+from django.shortcuts import redirect
+from django.urls import reverse
 
 from .models import (
     AttemptQuestion,
     ExamAttempt,
     ExamCategory,
     QQuixProfile,
+    QQuixSubscription,
+    QQuixSubscriptionSettings,
     Question,
     Subject,
 )
@@ -117,3 +121,66 @@ class QQuixProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "cumulative_points", "completed_examinations", "joined_at", "updated_at")
     search_fields = ("user__username", "user__first_name", "user__last_name")
     readonly_fields = ("joined_at", "updated_at")
+
+
+@admin.register(QQuixSubscriptionSettings)
+class QQuixSubscriptionSettingsAdmin(admin.ModelAdmin):
+    fields = ("free_question_limit", "monthly_price", "yearly_price")
+
+    def changelist_view(self, request, extra_context=None):
+        settings = self.model.get_solo()
+        return redirect(
+            reverse(
+                "admin:q_quix_qquixsubscriptionsettings_change",
+                args=(settings.pk,),
+            )
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+
+@admin.register(QQuixSubscription)
+class QQuixSubscriptionAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "plan",
+        "amount",
+        "status",
+        "starts_at",
+        "expires_at",
+        "created_at",
+    )
+    list_filter = ("plan", "status")
+    search_fields = ("user__username", "user__email", "reference")
+    readonly_fields = (
+        "user",
+        "plan",
+        "amount",
+        "reference",
+        "status",
+        "created_at",
+        "starts_at",
+        "expires_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
